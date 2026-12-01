@@ -27,7 +27,7 @@ const FIGS = {"fig_q7": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAuwAAAG4C
 // and the R engine are in ../assets/seminar.js.
 // Maths is written in TeX between \( \) or \[ \] and typeset by KaTeX.
 // Numbers checked in Python (statsmodels, scikit-learn) on the same data.
-// Cross-validated numbers depend on the random folds: R's will differ slightly.
+// Cross-validated numbers in Question 6 are R's (set.seed(1) and set.seed(2)).
 // ---------------------------------------------------------------------------
 
 const ALTS = {"fig_q7": "Training MSE falls steadily with the degree; the 10-fold CV MSE is lowest at degree 3 and rises after degree 5"};
@@ -88,7 +88,7 @@ summary(psid$nwifeinc)                             # mean 20.1, median 17.7`,
 
     // ================================================================== Question 2
     { type: "section", eyebrow: "Question 2", title: "The Linear Probability Model",
-      text: "<p>Regress the 0/1 outcome on the explanatory variables by least squares: the fitted value is read as a probability.</p>" },
+      text: "<p>Regress the 0/1 outcome on the explanatory variables by least squares. <b>This is not yet a logistic regression:</b> it is Week 7's <code>lm()</code> with an outcome that is 0 or 1. The fitted value is a probability on the 0–1 scale, so each coefficient is a change in probability: −0.26 means 26 percentage points. Question 3 fits the logistic regression.</p>" },
 
     { type: "r", title: "2. Fit the linear probability model",
       desc: "Fit the model with <code>lm()</code>, read the coefficient on <code>youngkids</code>, and count the fitted values below 0 and above 1.",
@@ -226,24 +226,28 @@ m2 <- glm(inlf ~ education + experience + I(experience^2),
 m3 <- glm(f, family = binomial, data = psid)
 ms <- list(m1, m2, m3)
 
-sapply(ms, function(m) mean((fitted(m) > 0.5) != psid$inlf))   # training
+train <- sapply(ms, function(m) mean((fitted(m) > 0.5) != psid$inlf))
 set.seed(1)
-sapply(ms, function(m) cv.glm(psid, m, cost = cost, K = 10)$delta[1])
+cv1 <- sapply(ms, function(m) cv.glm(psid, m, cost = cost, K = 10)$delta[1])
 set.seed(2)
-sapply(ms, function(m) cv.glm(psid, m, cost = cost, K = 10)$delta[1])`,
-      h3note: "Training error rates: 37.7%, 31.7%, 26.4%. 10-fold CV error rates: about 37.7%, 32.3% and 27.5% (they move by a few tenths of a point with the seed).",
+cv2 <- sapply(ms, function(m) cv.glm(psid, m, cost = cost, K = 10)$delta[1])
+
+res <- rbind(training = train, cv_seed1 = cv1, cv_seed2 = cv2)
+colnames(res) <- c("youngkids", "educ_exper", "full")
+round(res, 3)`,
+      h3note: "Rows: training error rate (no splitting), 10-fold CV error rate with set.seed(1), and again with set.seed(2). Columns: the three models. Training: 37.7%, 31.7%, 26.4%. CV with seed 1: 37.7%, 31.7%, 27.5%. CV with seed 2: 37.7%, 32.5%, 27.4%. Model 1 youngkids only; model 2 education, experience and its square (without youngkids); model 3 the full model of Question 3.",
       code: "# Cross-validated error rates\nlibrary(boot)\n" },
 
     { type: "solution", label: "6(a)", title: "The table",
       question: "Report the training and the cross-validated error rates of the three models in a table, with the benchmark from Question 5(b).",
       steps: [
-        { k: "Results", b: "<table class='ptab'><tr><th>Model</th><th>Training error</th><th>10-fold CV error</th></tr><tr><td>Everyone works (benchmark)</td><td>43.2%</td><td>43.2%</td></tr><tr><td>(1) youngkids only</td><td>37.7%</td><td>about 37.7%</td></tr><tr><td>(2) education and experience</td><td>31.7%</td><td>about 32.3%</td></tr><tr><td>(3) full model</td><td>26.4%</td><td><b>about 27.5%</b></td></tr></table>" },
+        { k: "Results", b: "<table class='ptab'><tr><th>Model</th><th>Training error</th><th>10-fold CV error</th></tr><tr><td>Everyone works (benchmark)</td><td>43.2%</td><td>43.2%</td></tr><tr><td>(1) youngkids only</td><td>37.7%</td><td>37.7%</td></tr><tr><td>(2) education and experience (without youngkids)</td><td>31.7%</td><td>31.7%</td></tr><tr><td>(3) full model</td><td>26.4%</td><td><b>27.5%</b></td></tr></table><p>Training error: the first row of the R output. 10-fold CV error: the second row (set.seed(1)). The benchmark involves no estimation, so its two errors are the same.</p>" },
       ] },
 
     { type: "solution", label: "6(b)", title: "Which model, and what the gap says",
       question: "Which model would you use to predict participation? Compare its training and cross-validated error rates: what does the gap tell you?",
       steps: [
-        { k: "Choose", b: "<span class='answer-line'>Model (3): it classifies about 72.5% of women correctly on data it was not fitted to, against 56.8% for the benchmark and 62.3% for young children alone.</span>" },
+        { k: "Choose", b: "<span class='answer-line'>Model (3): it classifies 72.5% of women correctly on data it was not fitted to, against 56.8% for the benchmark and 62.3% for young children alone.</span>" },
         { k: "The gap", b: "<p>Its cross-validated error rate is about one percentage point above its training error rate.</p>" },
         { k: "What it means", b: "<p>The model is slightly optimistic on its own data, but with 753 women and 8 coefficients it does not overfit much.</p>" },
       ] },
@@ -252,7 +256,7 @@ sapply(ms, function(m) cv.glm(psid, m, cost = cost, K = 10)$delta[1])`,
       question: "Run the comparison again after set.seed(2). Which numbers change? Does your conclusion?",
       steps: [
         { k: "What stays", b: "<p>The training error rates: they use all the data and no random split.</p>" },
-        { k: "What moves", b: "<p>The cross-validated error rates move by a few tenths of a point (for example, model 3 gives 27.4% to 27.6% with different seeds), because the folds are different.</p>" },
+        { k: "What moves", b: "<p>The cross-validated error rates move a little, because the folds are different: model 2 goes from 31.7% to 32.5%, model 3 from 27.5% to 27.4%; model 1 stays at 37.7%.</p>" },
         { k: "Conclusion", b: "<span class='answer-line'>The ranking of the three models does not change.</span>" },
       ] },
 
