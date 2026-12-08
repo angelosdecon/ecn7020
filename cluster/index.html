@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cluster Explorer — ECN7020, SOAS Economics</title>
+<link rel="stylesheet" href="../assets/seminar.css?v=4">
+<style>
+.ce-sec { margin: 40px 0 14px; }
+.panel { background: var(--white); border-radius: var(--radius); padding: 18px 22px; margin-bottom: 18px; }
+.panel h3 { font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--orange); margin-bottom: 8px; }
+.formula { font-family: "Times New Roman", Times, serif; font-size: 22px; text-align: center; margin: 10px 0 12px; overflow-x: auto; white-space: nowrap; }
+.formula sub { font-size: 13px; }
+.ov { text-decoration: overline; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: 0.92em; margin: 0 3px; }
+.frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 3px; }
+.defs { list-style: none; margin: 0; padding: 0; font-size: 15px; }
+.defs li { padding: 3px 0; }
+.defs .sym { display: inline-block; min-width: 92px; font-family: "Times New Roman", Times, serif; font-size: 17px; font-style: italic; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.theme { background: var(--white); border-radius: var(--radius); padding: 14px 16px 10px; border-top: 6px solid var(--blue); }
+.theme h4 { font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--blue); margin-bottom: 6px; }
+.var { display: grid; grid-template-columns: 22px 1fr auto; gap: 4px 8px; align-items: start; padding: 7px 0; border-top: 1px solid var(--page); }
+.var:first-of-type { border-top: none; }
+.var input[type=checkbox] { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--orange); }
+.var label { cursor: pointer; font-size: 15px; line-height: 1.3; }
+.var .unit { display: block; font-size: 13px; color: var(--grey); }
+.var .n { font-size: 13px; color: var(--grey); white-space: nowrap; text-align: right; }
+.var .n.low { color: #B3261E; font-weight: 700; }
+.var .logsw { grid-column: 2 / 4; font-size: 13px; color: var(--grey); display: flex; align-items: center; gap: 6px; }
+.var .logsw input { width: 15px; height: 15px; accent-color: var(--blue); }
+.var.on { background: var(--peach-bg); border-radius: 6px; margin: 0 -8px; padding-left: 8px; padding-right: 8px; }
+.pill-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pill { font: inherit; font-size: 15px; font-weight: 700; min-width: 44px; padding: 7px 14px; border-radius: 999px; border: 2px solid var(--ink); background: var(--white); color: var(--ink); cursor: pointer; }
+.pill[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+.pill:focus-visible, .bigbtn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.bigbtn { font: inherit; font-size: 17px; font-weight: 700; padding: 12px 26px; border: none; border-radius: 999px; background: var(--orange); color: var(--white); cursor: pointer; }
+.bigbtn:disabled { opacity: 0.45; cursor: not-allowed; }
+.small { font-size: 14px; color: var(--grey); }
+.warn { color: #B3261E; font-weight: 700; }
+textarea.pred { display: block; width: 100%; min-height: 96px; resize: vertical; font: inherit; font-size: 15px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 8px; background: var(--white); color: var(--ink); }
+.ctab { border-collapse: collapse; width: 100%; font-size: 15px; }
+.ctab th { background: var(--ink); color: var(--white); padding: 8px 10px; text-align: center; font-weight: 700; }
+.ctab td { padding: 7px 10px; border-top: 1px solid var(--page); text-align: center; }
+.ctab td:first-child, .ctab th:first-child { text-align: left; white-space: nowrap; }
+.ctab tr.tot td { font-weight: 700; border-top: 2px solid var(--line); }
+.chip { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 7px; vertical-align: -1px; }
+.members { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-top: 12px; }
+.mcard { background: var(--white); border-radius: var(--radius); padding: 12px 16px; border-top: 6px solid var(--grey); font-size: 14px; line-height: 1.55; }
+.mcard h4 { font-size: 16px; margin-bottom: 6px; }
+.mcard mark { background: #FFE08A; font-weight: 700; padding: 0 2px; border-radius: 3px; }
+.search { font: inherit; font-size: 15px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 8px; width: min(320px, 100%); }
+.found { font-weight: 700; margin-left: 8px; }
+.chart { width: 100%; height: auto; display: block; background: var(--white); border-radius: var(--radius); touch-action: manipulation; }
+.chart text { font-family: Arial, Helvetica, sans-serif; }
+.chart circle.pt { cursor: pointer; }
+.chart circle.pt.hl { stroke: var(--ink); stroke-width: 2.5; }
+.tip { min-height: 26px; font-size: 15px; margin-top: 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 14px; margin: 8px 0 4px; }
+pre.rcode { background: var(--code-bg); color: var(--code-ink); font-family: var(--mono); font-size: 14px; line-height: 1.5; padding: 14px 16px; border-radius: 8px; overflow-x: auto; white-space: pre; margin-top: 8px; }
+.copyrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.echo { background: var(--peach-bg); border-radius: 8px; padding: 10px 14px; font-size: 15px; white-space: pre-wrap; }
+#results[hidden] { display: none; }
+.lbl { font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--grey); margin: 14px 0 6px; }
+select.sel { font: inherit; font-size: 15px; padding: 6px 8px; border: 2px solid var(--line); border-radius: 8px; background: var(--white); max-width: 100%; }
+@media (max-width: 720px) {
+  .two { grid-template-columns: 1fr; }
+  .formula { font-size: 18px; }
+  .panel { padding: 14px 14px; }
+  .ctab { font-size: 14px; }
+  .ctab td, .ctab th { padding: 6px 6px; }
+}
+</style>
+</head>
+<body>
+<noscript>This page needs JavaScript.</noscript>
+<div class="wrap">
+  <div class="topline">
+    <div class="brand">SOAS<span>Economics</span></div>
+    <div class="module">ECN7020 Statistical Methods and Machine Learning</div>
+  </div>
+  <header class="hero">
+    <div class="eyebrow">Week 10 · Cluster explorer</div>
+    <h1>Which Economies Are Alike? k-Means on World Bank Data</h1>
+    <p class="lead">This page runs k-means clustering on World Bank indicators for up to 217 economies. You choose the variables, their scale and the number of clusters; the page groups the economies, describes each group and compares the groups with the World Bank's income groups. It also gives the R code that reproduces your run.</p>
+  </header>
+
+  <div class="two" style="margin-top:22px">
+    <div class="panel">
+      <h3>What you decide</h3>
+      <ul class="defs">
+        <li><b>The question:</b> which economies are alike, in what respect.</li>
+        <li><b>The economies:</b> here, every economy with data on all the variables you choose.</li>
+        <li><b>The variables:</b> 2 to 6 indicators.</li>
+        <li><b>Their scale:</b> logs for very skewed variables; then every variable is turned into a z-score, <span class="frac"><span>value − mean</span><span>standard deviation</span></span>, so that no variable counts more because of its units.</li>
+        <li><b>The number of clusters, <i>k</i>.</b></li>
+        <li><b>The interpretation</b> of the groups.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>What the algorithm does</h3>
+      <p style="font-size:15px">It finds the grouping of the economies into <i>k</i> clusters that makes the within-cluster sum of squares <i>W</i> as small as possible:</p>
+      <div class="formula"><i>W</i> = Σ<sub><i>c</i></sub> Σ<sub><i>i</i> in cluster <i>c</i></sub> Σ<sub><i>j</i></sub> (<i>x</i><sub><i>ij</i></sub> − <i class="ov">x</i><sub><i>cj</i></sub>)<sup>2</sup></div>
+      <ul class="defs">
+        <li><span class="sym">W</span>within-cluster sum of squares</li>
+        <li><span class="sym">c = 1, …, k</span>the clusters; <i>k</i> is the number of clusters</li>
+        <li><span class="sym">i</span>an economy assigned to cluster <i>c</i></li>
+        <li><span class="sym">j = 1, …, p</span>the <i>p</i> variables you chose</li>
+        <li><span class="sym">x<sub>ij</sub></span>economy <i>i</i>'s value on variable <i>j</i>, as a z-score</li>
+        <li><span class="sym"><span class="ov">x</span><sub>cj</sub></span>the mean of variable <i>j</i> in cluster <i>c</i> (the cluster's centre)</li>
+      </ul>
+      <p class="small" style="margin-top:8px">The algorithm starts from 25 sets of random centres and keeps the grouping with the lowest <i>W</i>, as <code>kmeans(nstart = 25)</code> does in R. The random starts are fixed, so the same choices always give the same result.</p>
+    </div>
+  </div>
+
+  <section class="ce-sec">
+    <div class="section" style="margin:0 0 14px"><div class="barmark"></div><div class="body">
+      <div class="eyebrow">Step 1</div><h2>Choose the Variables</h2>
+      <p>Tick 2 to 6. The number on the right is how many economies have data on that variable. <span class="small">Log scale is offered for variables with only positive values, and switched on for the most skewed ones.</span></p>
+    </div></div>
+    <div class="pill-row" style="margin-bottom:12px">
+      <button class="pill" id="lecture" type="button">Lecture 10 example</button>
+      <button class="pill" id="clear" type="button">Clear all</button>
+      <span id="chosen" class="small"></span>
+    </div>
+    <div class="themes" id="themes"></div>
+  </section>
+
+  <section class="ce-sec">
+    <div class="section" style="margin:0 0 14px"><div class="barmark"></div><div class="body">
+      <div class="eyebrow">Step 2</div><h2>Choose the Number of Clusters</h2>
+    </div></div>
+    <div class="panel">
+      <div class="pill-row" id="kpills"><span style="font-weight:700;margin-right:6px">k =</span></div>
+      <p class="small" style="margin-top:10px" id="avail"></p>
+    </div>
+  </section>
+
+  <section class="ce-sec">
+    <div class="section" style="margin:0 0 14px"><div class="barmark"></div><div class="body">
+      <div class="eyebrow">Step 3</div><h2>Predict, Then Run</h2>
+    </div></div>
+    <div class="panel">
+      <label for="pred" style="font-weight:700;display:block;margin-bottom:6px">Write down which countries you expect to be together, and why.</label>
+      <textarea id="pred" class="pred" placeholder="For example: the Gulf states together, because …"></textarea>
+      <div style="margin-top:14px; display:flex; align-items:center; gap:14px; flex-wrap:wrap">
+        <button class="bigbtn" id="run" type="button">Run k-means</button>
+        <span id="runmsg" class="small"></span>
+      </div>
+    </div>
+  </section>
+
+  <div id="results" hidden>
+    <section class="ce-sec">
+      <div class="section" style="margin:0 0 14px"><div class="barmark"></div><div class="body">
+        <div class="eyebrow">Result (a)</div><h2>The Clusters and Their Members</h2>
+        <p id="ressum"></p>
+      </div></div>
+      <div id="echo"></div>
+      <div class="panel">
+        <label for="search" style="font-weight:700">Find a country: </label>
+        <input id="search" class="search" type="search" list="names" placeholder="Type a name, e.g. Kenya" autocomplete="off">
+        <datalist id="names"></datalist>
+        <span id="found" class="found"></span>
+        <div id="sizes" class="tablewrap" style="margin-top:12px"></div>
+      </div>
+      <div class="members" id="members"></div>
+    </section>
+
+    <section class="ce-sec">
+      <div class="section" style="margin:0 0 14px"><div class="barmark"></div><div class="body">
+        <div class="eyebrow">Result (b)</div><h2>What Each Cluster Looks Like</h2>
+        <p>The median of each variable in each cluster, in the original units (not logs, not z-scores). Compare the rows to describe the clusters.</p>
+      </div></div>
+      <div class="panel tablewrap" id="medians"></div>
+    </section>
+
+    <section class="ce-sec">
+      <div class="section" style="margin:0 0 14px"><div class="barmark"></div><div class="body">
+        <div class="eyebrow">Result (c)</div><h2>The Clusters in a Scatter Plot</h2>
+        <p>Each point is an economy, coloured by its cluster. Hover over a point, or tap it, to see the economy. With more than two variables, two of them cannot show the whole grouping: the first two principal components show as much of the variation as any two directions can.</p>
+      </div></div>
+      <div class="panel">
+        <div class="pill-row" style="margin-bottom:10px">
+          <button class="pill" id="vwVars" type="button" aria-pressed="true">Two variables</button>
+          <button class="pill" id="vwPC" type="button" aria-pressed="false">Principal components 1 and 2</button>
+        </div>
+        <div id="axisPick" class="pill-row" style="margin-bottom:6px">
+          <label class="small" for="xsel">Horizontal:</label><select id="xsel" class="sel"></select>
+          <label class="small" for="ysel">Vertical:</label><select id="ysel" class="sel"></select>
+        </div>
+        <div class="legend" id="legend"></div>
+        <div id="scatter"></div>
+        <div class="tip" id="tip">&nbsp;</div>
+        <div id="pcinfo"></div>
+      </div>
+    </section>
+
+    <section class="ce-sec">
+      <div class="section" style="margin:0 0 14px"><div class="barmark"></div><div class="body">
+        <div class="eyebrow">Result (d)</div><h2>Clusters and the World Bank's Groups</h2>
+        <p>Number of economies in each cluster and each World Bank group. The shading shows each cluster's share. If the clusters were the income groups, every row would have one shaded cell.</p>
+      </div></div>
+      <div class="panel">
+        <div class="pill-row" style="margin-bottom:10px">
+          <button class="pill" id="byInc" type="button" aria-pressed="true">Income group</button>
+          <button class="pill" id="byReg" type="button" aria-pressed="false">Region</button>
+        </div>
+        <div class="tablewrap" id="xtab"></div>
+      </div>
+    </section>
+
+    <section class="ce-sec">
+      <div class="section" style="margin:0 0 14px"><div class="barmark"></div><div class="body">
+        <div class="eyebrow">Result (e)</div><h2>How Many Clusters? The Elbow</h2>
+        <p>The lowest <i>W</i> found for each <i>k</i> from 1 to 8, with the same variables. <i>W</i> always falls as <i>k</i> rises, so <i>k</i> cannot be chosen by making <i>W</i> as small as possible. Look for the <i>k</i> after which <i>W</i> falls much more slowly.</p>
+      </div></div>
+      <div class="panel"><div id="elbow"></div><p class="small" id="elbowtxt"></p></div>
+    </section>
+
+    <section class="ce-sec">
+      <div class="section" style="margin:0 0 14px"><div class="barmark"></div><div class="body">
+        <div class="eyebrow">Result (f)</div><h2>How Stable Are the Clusters?</h2>
+        <p>The page runs k-means again, with the same <i>k</i>, leaving out one variable at a time. The clusters of the new run are matched to the original clusters (the matching that keeps the most economies together). A grouping that changes a lot when one variable is dropped depends heavily on that variable.</p>
+      </div></div>
+      <div class="panel tablewrap" id="stab"></div>
+    </section>
+
+    <section class="ce-sec">
+      <div class="section" style="margin:0 0 14px"><div class="barmark"></div><div class="body">
+        <div class="eyebrow">R code</div><h2>Reproduce This Run in R</h2>
+        <p>Copy this into RStudio. R numbers the clusters in its own order, so its cluster 1 may be this page's cluster 2: compare the members and the medians, not the numbers.</p>
+      </div></div>
+      <div class="panel">
+        <div class="copyrow"><span class="small">Reads the data file from this page; the <code>WDI</code> package lines are in the comments.</span><button class="pill" id="copy" type="button">Copy the code</button></div>
+        <pre class="rcode" id="rcode"></pre>
+      </div>
+    </section>
+  </div>
+
+  <section class="ce-sec">
+    <div class="panel small">
+      <b>Data.</b> Source: World Bank, World Development Indicators (downloaded 8 December 2026); most recent value 2019-2023. For each indicator and each economy, the page uses the most recent value from 2019 to 2023, so different economies can have values from different years; the year of each value is in the data file <a href="wdi_cluster.csv">wdi_cluster.csv</a>. Economies as listed by the World Bank (countries and territories, regional aggregates removed), with the World Bank's region and income group. The Lecture 10 slides use 2023 values only, so the number of economies and the cluster sizes here can differ a little from the slides.
+    </div>
+  </section>
+
+  <footer>
+    <span>Dr Angelos Diamantopoulos · Department of Economics, SOAS University of London</span>
+    <span>ECN7020 · Week 10 · Cluster explorer</span>
+  </footer>
+</div>
+
+<script>
+// World Bank WDI, downloaded 8 December 2026. One row per economy; for each indicator the most recent value 2019-2023 and its year (<name>_year).
+// The same data are in wdi_cluster.csv in this folder.
+const WDI_CSV = "iso3,country,region,income,gdp,gdp_year,lifeexp,lifeexp_year,infmort,infmort_year,fertility,fertility_year,urban,urban_year,health,health_year,secenrol,secenrol_year,terenrol,terenrol_year,eduspend,eduspend_year,lfp_f,lfp_f_year,lfp_m,lfp_m_year,parl_f,parl_f_year,adofert,adofert_year,unemp,unemp_year,vulnemp,vulnemp_year,agriemp,agriemp_year,indemp,indemp_year,elec,elec_year,renew,renew_year,forest,forest_year,co2,co2_year,trade,trade_year,fdi,fdi_year,remit,remit_year,inflation,inflation_year,internet,internet_year\nABW,Aruba,Latin America & Caribbean,High income,42783,2023,76.353,2023,,,1.602,2023,61.835,2023,,,131.8,2022,,,3.6186,2021,,,,,,,18.788,2023,,,,,,,,,100,2023,8.8,2022,2.7222,2023,5.0028,2023,153.72,2023,-3.6689,2023,1.04,2023,4.2575,2019,,\nAFG,Afghanistan,\"Middle East, North Africa, Afghanistan & Pakistan\",Low income,1983.8,2023,66.035,2023,49.9,2023,4.84,2023,25.473,2023,329.82,2023,59.614,2023,10.854,2020,,,5.145,2023,70.074,2023,27.016,2021,64.068,2023,14.008,2023,81.464,2023,51.291,2023,19.21,2023,85.3,2023,20,2022,1.8543,2023,0.28099,2023,67,2023,0.14447,2021,3.9533,2020,-4.6447,2023,15.928,2023\nAGO,Angola,Sub-Saharan Africa,Lower middle income,8597.5,2023,64.617,2023,33,2023,5.124,2023,69.852,2023,248.39,2023,51.484,2023,10.049,2023,2.5127,2023,72.318,2023,77.588,2023,33.636,2023,140.84,2023,14.051,2023,66.31,2023,52.407,2023,7.067,2023,51.1,2023,52.9,2021,51.562,2023,0.74384,2023,53.607,2023,-1.9989,2023,0.011379,2023,13.644,2023,37.886,2023\nALB,Albania,Europe & Central Asia,Upper middle income,20502,2023,79.602,2023,8.3,2023,1.348,2023,58.211,2023,1464.5,2023,96.137,2023,64.729,2023,3.0915,2023,57.963,2023,70.068,2023,35.714,2023,12.789,2023,10.669,2023,46.733,2023,32.039,2023,21.649,2023,100,2023,41.9,2021,34.343,2023,1.7509,2023,82.352,2023,6.9004,2023,8.6678,2023,4.7583,2023,83.136,2023\nAND,Andorra,Europe & Central Asia,High income,64631,2023,84.041,2023,2.5,2023,1.082,2023,88.82,2023,5519.4,2023,99.509,2023,62.411,2023,1.8987,2023,,,,,50,2023,3.48,2023,,,,,,,,,100,2023,18.7,2022,38.889,2023,,,,,7.286,2023,1.2754,2023,,,94.215,2023\nARE,United Arab Emirates,\"Middle East, North Africa, Afghanistan & Pakistan\",High income,70240,2023,82.909,2023,4,2023,1.2,2023,85.668,2023,3727.1,2023,101.94,2023,61.346,2023,3.894,2021,52.347,2023,91.409,2023,50,2023,3.103,2023,2.151,2023,1.6037,2023,1.5161,2023,30.783,2023,100,2023,1,2021,4.5608,2023,18.38,2023,199.04,2023,5.8742,2023,,,1.6267,2023,100,2023\nARG,Argentina,Latin America & Caribbean,Upper middle income,27230,2023,77.395,2023,8.2,2023,1.5,2023,92.195,2023,3089.3,2023,105.57,2023,107.82,2023,5.0032,2023,52.958,2023,71.944,2023,43.191,2023,26.414,2023,6.139,2023,22.443,2023,7.3652,2023,21.412,2023,100,2023,9.2,2021,17.158,2023,4.1699,2023,26.677,2023,4.0445,2023,0.15164,2023,133.49,2023,89.229,2023\nARM,Armenia,Europe & Central Asia,Upper middle income,19403,2023,77.466,2023,8.9,2023,1.9,2023,65.696,2023,2032.6,2023,89.411,2023,56.277,2023,2.4387,2023,51.517,2023,70.32,2023,35.514,2023,13.445,2023,12.405,2023,33.974,2023,28.067,2023,20.469,2023,100,2023,9.1,2021,11.847,2023,2.5297,2023,123.42,2023,2.3996,2023,6.3962,2023,1.9804,2023,79.997,2023\nASM,American Samoa,East Asia & Pacific,High income,,,72.852,2023,,,2.286,2023,81.372,2023,,,,,,,,,,,,,,,34.181,2023,,,,,,,,,,,0.4,2022,79.648,2023,0.002104,2023,124.68,2022,,,,,,,,\nATG,Antigua and Barbuda,Latin America & Caribbean,High income,28712,2023,77.598,2023,7.2,2023,1.578,2023,24.45,2023,1241.4,2023,108.88,2023,,,3.1051,2023,,,,,5.5556,2023,32.932,2023,,,,,,,,,100,2023,0.9,2022,17.988,2023,3.6875,2023,118.3,2022,14.266,2023,1.6981,2023,5.0671,2023,72.124,2023\nAUS,Australia,East Asia & Pacific,High income,60685,2023,83.051,2023,3.1,2023,1.499,2023,87.487,2023,7690.8,2023,134.1,2023,104.65,2023,5.0591,2022,62.576,2023,71.612,2023,38.411,2023,6.715,2023,3.668,2023,9.2588,2023,2.1497,2023,19.68,2023,100,2023,12.3,2021,17.35,2023,14.16,2023,49.044,2023,2.0361,2023,0.092856,2023,5.597,2023,96.116,2023\nAUT,Austria,Europe & Central Asia,High income,64536,2023,81.793,2023,2.8,2023,1.32,2023,69.227,2023,7883.8,2023,100.5,2023,91.682,2023,5.2775,2022,55.812,2023,66.13,2023,40.984,2023,3.836,2023,5.264,2023,7.893,2023,3.1172,2023,25.721,2023,100,2023,36,2021,47.24,2023,6.4036,2023,115.15,2023,0.56611,2023,0.63139,2023,7.8141,2023,95.335,2023\nAZE,Azerbaijan,Europe & Central Asia,Upper middle income,21311,2023,74.429,2023,13.2,2023,1.55,2023,58.508,2023,992.84,2023,92.74,2023,41.391,2023,3.6604,2023,61.748,2023,67.164,2023,18.644,2023,34.767,2023,5.64,2023,54.2,2023,35.139,2023,15.405,2023,100,2023,1.3,2021,14.43,2023,4.1113,2023,83.536,2023,0.34908,2023,2.641,2023,8.7854,2023,89,2023\nBDI,Burundi,Sub-Saharan Africa,Low income,1033,2023,63.651,2023,31.4,2023,4.878,2023,23.553,2023,100.06,2023,44.915,2020,6.0255,2023,4.8711,2021,79.98,2023,77.581,2023,38.211,2023,53.364,2023,0.911,2023,83.785,2023,85.588,2023,3.0775,2023,11.6,2023,83,2022,10.889,2023,0.06936,2023,,,0.99426,2023,5.7225,2023,26.941,2023,7.1723,2023\nBEL,Belgium,Europe & Central Asia,High income,63042,2023,82.4,2023,3.2,2023,1.47,2023,87.551,2023,7489.3,2023,142.96,2023,82.148,2023,6.2761,2022,49.834,2023,59.18,2023,42.667,2023,3.67,2023,5.547,2023,11.206,2023,1.0855,2023,20.148,2023,100,2023,11.7,2021,21.989,2023,7.2776,2023,165.99,2023,-0.65273,2023,2.2499,2023,4.0487,2023,94.626,2023\nBEN,Benin,Sub-Saharan Africa,Lower middle income,3721.2,2023,60.774,2023,46.5,2023,4.556,2023,51.746,2023,137.83,2023,43.561,2022,10.235,2022,3.2297,2023,74.802,2023,77.762,2023,26.606,2023,77.844,2023,1.641,2023,79.23,2023,41.857,2023,18.303,2023,57,2023,54.5,2021,28.45,2023,0.48843,2023,44.663,2023,2.2516,2023,1.7208,2023,2.7387,2023,32.394,2023\nBFA,Burkina Faso,Sub-Saharan Africa,Low income,2486.2,2023,61.092,2023,44.9,2023,4.186,2023,27.787,2023,223.87,2023,30.855,2023,10.108,2023,5.3276,2023,64.722,2023,77.906,2023,16.901,2023,87.082,2023,3.601,2023,80.795,2023,52.697,2023,16.561,2023,21.7,2023,71.4,2022,12.707,2023,0.27203,2023,63.153,2023,0.54431,2023,2.9065,2023,0.74291,2023,25.361,2023\nBGD,Bangladesh,South Asia,Lower middle income,8242.4,2023,74.672,2023,24.4,2023,2.163,2023,32.158,2023,198.52,2023,65.986,2023,24.2,2023,2.1621,2023,41.874,2023,81.307,2023,20.857,2023,73.179,2023,3.352,2023,58.178,2023,45.366,2023,17.626,2023,99.5,2023,25,2021,14.407,2023,0.69395,2023,30.983,2023,0.33572,2023,5.0456,2023,9.8835,2023,44.503,2023\nBGR,Bulgaria,Europe & Central Asia,High income,33074,2023,75.756,2023,4.8,2023,1.81,2023,73.732,2023,2969.6,2023,95.624,2023,79.853,2023,4.5011,2022,51.029,2023,63.278,2023,24.167,2023,39.098,2023,4.319,2023,7.1853,2023,6.2451,2023,29.591,2023,100,2023,20.4,2021,36.236,2023,5.7349,2023,119.9,2023,5.0586,2023,2.2371,2023,9.4428,2023,80.39,2023\nBHR,Bahrain,\"Middle East, North Africa, Afghanistan & Pakistan\",High income,57820,2023,81.284,2023,7.2,2023,1.824,2023,100,2023,2555.3,2023,104.39,2023,57.056,2023,1.8878,2023,42.382,2023,86.165,2023,20,2023,7.535,2023,1.049,2023,0.94396,2023,0.881,2023,35.141,2023,100,2023,0,2021,4.2625,2023,24.532,2023,157.45,2023,14.807,2023,,,0.074621,2023,100,2023\nBHS,\"Bahamas, The\",Latin America & Caribbean,High income,35221,2023,74.552,2023,11.3,2023,1.373,2023,81.321,2023,2315.6,2023,87.146,2023,,,2.7419,2023,71.014,2023,77.621,2023,17.949,2023,24.564,2023,8.645,2023,16.079,2023,0.83058,2023,14.887,2023,100,2023,1.1,2022,50.935,2023,3.5294,2023,76.549,2023,2.1115,2023,0.4104,2023,3.0529,2023,92.387,2023\nBIH,Bosnia and Herzegovina,Europe & Central Asia,Upper middle income,19805,2023,77.85,2023,5.3,2023,1.486,2023,51.566,2023,1989.1,2023,87.866,2023,45.503,2023,3.2456,2023,39.533,2023,60.624,2023,19.048,2023,11.217,2023,10.668,2023,18.78,2023,17.573,2023,30.63,2023,100,2023,36.6,2021,42.188,2023,6.5395,2023,99.633,2023,4.1792,2023,10.233,2023,6.1059,2023,83.377,2023\nBLR,Belarus,Europe & Central Asia,Upper middle income,27782,2023,74.184,2023,1.9,2023,1.208,2023,78.815,2023,2193.5,2023,97.427,2023,72.825,2023,4.909,2023,57.417,2023,70.907,2023,40,2023,8.595,2023,3.461,2023,6.6338,2023,10.112,2023,30.98,2023,100,2023,8.2,2021,43.957,2023,5.8639,2023,131.58,2023,2.7485,2023,2.3273,2023,5.0006,2023,91.513,2023\nBLZ,Belize,Latin America & Caribbean,Upper middle income,12371,2023,73.566,2023,10.9,2023,2.007,2023,41.946,2023,573.34,2023,83.62,2023,22.373,2023,4.2314,2023,44.076,2023,71.049,2023,15.625,2023,55.232,2023,8.278,2023,30.175,2023,16.837,2023,15.382,2023,99.6,2023,30.8,2022,58.313,2023,0.91363,2023,106.4,2023,0.55331,2023,3.8741,2023,4.3898,2023,70.187,2023\nBMU,Bermuda,North America,High income,102270,2023,82.309,2023,,,1.401,2023,100,2023,,,74.397,2023,17.336,2023,1.8651,2023,,,,,,,1.546,2023,,,,,,,,,100,2023,0.9,2022,14.444,2023,3.9924,2023,77.647,2023,1.7531,2023,23.66,2023,,,,\nBOL,Bolivia,Latin America & Caribbean,Lower middle income,11616,2023,68.581,2023,14.9,2023,2.547,2023,70.915,2023,755.88,2023,91.368,2023,,,7.8938,2023,72.455,2023,84.357,2023,46.154,2023,64.848,2023,3.024,2023,63.056,2023,25.079,2023,20.114,2023,99.8,2023,12.8,2021,50.415,2023,1.9948,2023,49.608,2023,0.45881,2023,2.7677,2023,2.5769,2023,77.3,2023\nBRA,Brazil,Latin America & Caribbean,Upper middle income,19080,2023,75.848,2023,12.4,2023,1.619,2023,87.616,2023,2070.4,2023,105.7,2022,61,2022,5.6192,2022,53.205,2023,73.116,2023,17.544,2023,42.686,2023,7.947,2023,27.008,2023,8.2028,2023,20.172,2023,99.8,2023,46.5,2021,58.936,2023,2.2745,2023,33.666,2023,2.8638,2023,0.20235,2023,4.5936,2023,84.151,2023\nBRB,Barbados,Latin America & Caribbean,High income,20865,2023,76.178,2023,9.4,2023,1.708,2023,59.424,2023,1153.1,2023,102.51,2023,54.26,2023,3.7755,2023,61.146,2023,69.329,2023,26.667,2023,45.332,2023,6.54,2023,19.252,2023,1.3697,2023,16.232,2023,100,2023,5.5,2022,14.651,2023,2.446,2023,,,3.1136,2023,,,3.1872,2023,69.675,2023\nBRN,Brunei Darussalam,East Asia & Pacific,High income,76617,2023,75.327,2023,8.7,2023,1.747,2023,74.82,2023,1896.1,2023,91.838,2023,36.418,2023,,,54.827,2023,73.359,2023,11.765,2023,8.518,2023,5.296,2023,4.6898,2023,1.2713,2023,20.45,2023,100,2023,0,2021,72.106,2023,21.143,2023,136.86,2023,-0.3705,2023,,,0.35706,2023,98.97,2023\nBTN,Bhutan,South Asia,Lower middle income,14610,2023,72.975,2023,14.3,2023,1.462,2023,41.735,2023,676.7,2023,86.856,2023,15.008,2023,5.8452,2023,56.618,2023,72.149,2023,17.391,2023,9.364,2023,3.126,2023,69.713,2023,43.813,2023,15.255,2023,100,2023,82.5,2022,70.574,2023,1.9847,2023,81.737,2023,0.33834,2023,3.5825,2023,4.2293,2023,90.021,2023\nBWA,Botswana,Sub-Saharan Africa,Upper middle income,18932,2023,69.163,2023,33.3,2023,2.732,2023,67.021,2023,1309.5,2023,70.629,2021,20.566,2023,8.0583,2020,63.426,2023,73.195,2023,11.111,2023,53.805,2023,23.381,2023,25.759,2023,17.999,2023,15.79,2023,76,2023,27.4,2021,27.756,2023,2.7097,2023,70.113,2023,3.8197,2023,0.3607,2023,5.0676,2023,57.9,2022\nCAF,Central African Republic,Sub-Saharan Africa,Low income,1132.7,2023,57.408,2023,60.8,2023,6.012,2023,43.698,2023,136.68,2023,,,,,1.83,2023,65.608,2023,82.804,2023,12.857,2023,163.09,2023,6.181,2023,79.587,2023,65.87,2023,13.512,2023,17.6,2023,90.9,2022,72.535,2023,0.064533,2023,43.481,2023,-1.0452,2023,,,2.9791,2023,13.842,2023\nCAN,Canada,North America,High income,58088,2023,81.626,2023,4.7,2023,1.27,2023,82.525,2023,7355.4,2023,104.32,2023,76.267,2023,4.8443,2022,61.134,2023,69.693,2023,30.655,2023,4.805,2023,5.415,2023,9.468,2023,1.2715,2023,19.214,2023,100,2023,23.8,2021,41.967,2023,14.16,2023,66.575,2023,1.9984,2023,0.038568,2023,3.879,2023,94.145,2023\nCHE,Switzerland,Europe & Central Asia,High income,85383,2023,84.156,2023,3.4,2023,1.33,2023,85.185,2023,10602,2023,102.97,2023,74.006,2023,4.8643,2022,62.375,2023,72.664,2023,38.5,2023,1.483,2023,4.043,2023,9.6804,2023,2.2419,2023,19.914,2023,100,2023,27.7,2021,31.976,2023,3.7875,2023,129.74,2023,-12.436,2023,0.37594,2023,2.1354,2023,97.344,2023\nCHI,Channel Islands,Europe & Central Asia,High income,,,81.1,2023,,,1.37,2023,32.755,2023,,,,,,,,,50.001,2023,64.366,2023,,,8.681,2023,5.928,2023,4.3259,2023,2.1611,2023,12.956,2023,100,2023,,,5.1515,2021,,,,,,,,,,,,\nCHL,Chile,Latin America & Caribbean,High income,29600,2023,81.167,2023,5.9,2023,1.167,2023,88.816,2023,3337.4,2023,105.83,2023,104.73,2023,4.912,2022,51.963,2023,71.298,2023,35.484,2023,6.542,2023,9.013,2023,21.493,2023,6.2084,2023,22.106,2023,100,2023,24.2,2021,24.463,2023,3.9172,2023,60.677,2023,5.7234,2023,0.028906,2023,7.5817,2023,94.457,2023\nCHN,China,East Asia & Pacific,Upper middle income,22687,2023,77.953,2023,4.4,2023,0.999,2023,65.53,2023,1486.9,2023,,,74.593,2023,3.8971,2023,60.216,2023,71.334,2023,26.537,2023,5.227,2023,4.67,2023,34.229,2023,22.801,2023,31.427,2023,100,2023,15.2,2021,23.852,2023,9.2303,2023,36.739,2023,0.28099,2023,0.12366,2023,0.23484,2023,90.6,2023\nCIV,Cote d'Ivoire,Sub-Saharan Africa,Lower middle income,6520.9,2023,61.944,2023,46.2,2023,4.283,2023,53.408,2023,249.36,2023,63.961,2023,11.572,2023,3.3942,2023,59.258,2023,74.649,2023,13.725,2023,92.085,2023,2.263,2023,70.107,2023,47.077,2023,13.792,2023,72.4,2023,58.2,2021,12.377,2023,0.57515,2023,48.817,2023,3.0764,2023,1.623,2023,4.3697,2023,40.653,2023\nCMR,Cameroon,Sub-Saharan Africa,Lower middle income,4875.3,2023,63.7,2023,41.3,2023,4.322,2023,55.129,2023,246.18,2023,44.841,2023,16.04,2023,2.8391,2023,57.095,2023,74.194,2023,33.889,2023,106.66,2023,3.607,2023,68.04,2023,42.903,2023,14.571,2023,72,2023,79.2,2021,40.992,2023,0.36418,2023,37.89,2023,1.683,2023,1.6113,2023,7.3828,2023,42.244,2023\nCOD,\"Congo, Dem. Rep.\",Sub-Saharan Africa,Low income,1559.3,2023,61.895,2023,57.2,2023,6.051,2023,44.375,2023,57.762,2023,55.486,2023,6.3799,2020,2.8447,2022,61.719,2023,67.162,2023,12.8,2023,106.88,2023,4.469,2023,82.069,2023,59.524,2023,7.9775,2023,22.1,2023,96.3,2021,61.646,2023,0.058043,2023,86.74,2023,3.4008,2023,4.7224,2023,,,18.968,2023\nCOG,\"Congo, Rep.\",Sub-Saharan Africa,Lower middle income,6172.3,2023,65.772,2023,27.7,2023,4.157,2023,63.663,2023,208.86,2023,,,10.381,2023,3.3401,2023,65.642,2023,70.18,2023,14.57,2023,109.88,2023,19.919,2023,76.106,2023,37.104,2023,19.631,2023,51.3,2023,71.4,2021,63.912,2023,1.2724,2023,96.21,2023,5.4409,2023,0.29651,2021,4.3017,2023,43.15,2023\nCOL,Colombia,Latin America & Caribbean,Upper middle income,18407,2023,77.725,2023,10.8,2023,1.645,2023,78.276,2023,1708.7,2023,101.57,2022,59.29,2022,5.2617,2020,51.833,2023,76.171,2023,28.877,2023,59.473,2023,9.591,2023,43.798,2023,14.396,2023,19.993,2023,98.7,2023,29.7,2021,53.829,2023,1.7736,2023,40.133,2023,4.5772,2023,2.7559,2023,11.736,2023,77.337,2023\nCOM,Comoros,Sub-Saharan Africa,Lower middle income,3508.2,2023,66.777,2023,36,2023,3.878,2023,33.15,2023,249.62,2023,54.806,2022,,,2.3415,2023,47.058,2023,63.774,2023,16.667,2023,55.233,2023,3.833,2023,57.039,2023,34.619,2023,14.748,2023,89.8,2023,39.3,2022,17.824,2023,0.51541,2023,44.44,2023,0.36513,2023,20.844,2023,8.3737,2023,31.927,2023\nCPV,Cabo Verde,Sub-Saharan Africa,Upper middle income,9228.5,2023,76.059,2023,11,2023,1.522,2023,75.906,2023,616.54,2023,96.432,2022,,,4.3483,2023,50.216,2023,63.845,2023,41.667,2023,38.755,2023,11.882,2023,35.073,2023,9.8997,2023,22.716,2023,98.6,2023,21.8,2022,12.362,2023,1.246,2023,95.032,2023,6.338,2023,12.632,2023,3.7244,2023,74.599,2023\nCRI,Costa Rica,Latin America & Caribbean,High income,26379,2023,80.799,2023,8.8,2023,1.33,2023,78.882,2023,1927.7,2023,125.51,2023,55.02,2019,5.3121,2023,44.088,2023,70.082,2023,47.368,2023,26.251,2023,8.325,2023,23.767,2023,13.411,2023,20.206,2023,100,2023,34.2,2021,58.991,2023,1.5861,2023,71.438,2023,6.0557,2023,0.75658,2023,0.52519,2023,85.395,2023\nCUB,Cuba,Latin America & Caribbean,Upper middle income,,,78.085,2023,6.5,2023,1.439,2023,77.126,2023,2575.4,2023,95.599,2023,49.729,2023,8.4409,2022,41.159,2023,65.688,2023,55.745,2023,48.674,2023,1.73,2023,19.412,2023,16.139,2023,17.078,2023,100,2023,20.9,2021,34.855,2023,1.8174,2023,120.53,2023,0.001505,2020,,,,,69.556,2023\nCUW,Curacao,Latin America & Caribbean,High income,27618,2023,76.8,2023,,,1.3,2023,91.408,2023,,,123.43,2023,,,5.3007,2023,,,,,,,12.954,2023,,,,,,,,,100,2023,2.8,2021,0.15766,2023,,,,,4.1629,2023,5.3821,2023,2.6222,2019,,\nCYM,Cayman Islands,Latin America & Caribbean,High income,79581,2023,80.358,2023,,,1.531,2023,100,2023,,,86.037,2023,,,1.5702,2023,,,,,,,11.338,2023,,,,,,,,,100,2023,0,2022,53,2023,4.9207,2023,105.47,2020,165.46,2023,0.14831,2023,,,,\nCYP,Cyprus,Europe & Central Asia,High income,51675,2023,81.648,2023,3.8,2023,1.389,2023,66.674,2023,4537.7,2023,105.16,2023,107.26,2023,4.7421,2022,62.495,2023,73.359,2023,14.286,2023,6.981,2023,5.835,2023,8.8924,2023,2.4608,2023,16.13,2023,100,2023,15.6,2021,18.619,2023,5.3556,2023,190.74,2023,-63.155,2023,1.8056,2023,3.5413,2023,91.221,2023\nCZE,Czechia,Europe & Central Asia,High income,47558,2023,79.827,2023,2.1,2023,1.46,2023,72.735,2023,4499.6,2023,97.615,2023,66.728,2023,4.3029,2022,53.241,2023,67.932,2023,26,2023,5.979,2023,2.579,2023,14.023,2023,2.9076,2023,36.505,2023,100,2023,17.2,2021,38.232,2023,7.8801,2023,131.89,2023,3.4462,2023,1.2392,2023,10.661,2023,85.994,2023\nDEU,Germany,Europe & Central Asia,High income,63140,2023,81.041,2023,3.1,2023,1.39,2023,81.903,2023,8306.2,2023,100.6,2023,78.595,2023,5.2392,2022,55.821,2023,66.479,2023,35.19,2023,5.473,2023,3.071,2023,4.4448,2023,1.2117,2023,26.396,2023,100,2023,17.6,2021,32.83,2023,7.0798,2023,81.963,2023,1.9921,2023,0.46935,2023,5.9464,2023,92.476,2023\nDJI,Djibouti,\"Middle East, North Africa, Afghanistan & Pakistan\",Lower middle income,6510.7,2023,65.987,2023,44.4,2023,2.609,2023,72.841,2023,155.01,2023,,,,,,,18.936,2023,45.055,2023,26.154,2023,18.972,2023,26.074,2023,30.428,2023,1.2384,2023,6.3325,2023,65.2,2023,26.9,2022,0.25496,2023,0.76326,2023,285.9,2023,3.5145,2023,1.503,2023,1.4491,2023,64.759,2023\nDMA,Dominica,Latin America & Caribbean,Upper middle income,18278,2023,71.132,2023,33.1,2023,1.484,2023,73.111,2023,968.27,2023,102.59,2023,,,4.6942,2023,,,,,37.5,2023,34.138,2023,,,,,,,,,100,2023,8.9,2022,76.485,2023,1.2239,2023,,,7.2827,2023,5.2293,2023,5.0868,2023,81.337,2023\nDNK,Denmark,Europe & Central Asia,High income,68994,2023,81.754,2023,3.4,2023,1.5,2023,88.553,2023,7097.5,2023,126.98,2023,81.231,2023,6.3559,2022,59.812,2023,67.788,2023,43.575,2023,1.14,2023,5.094,2023,5.6921,2023,2.0203,2023,19.258,2023,100,2023,39.5,2021,15.966,2023,4.4074,2023,129.63,2023,2.0609,2023,0.37574,2023,3.3118,2023,98.776,2023\nDOM,Dominican Republic,Latin America & Caribbean,Upper middle income,23282,2023,73.72,2023,28.4,2023,2.243,2023,72.358,2023,1168.8,2023,75.481,2023,58.243,2023,3.7606,2023,52.482,2023,76.433,2023,27.895,2023,52.774,2023,5.555,2023,38.3,2023,7.3857,2023,19.178,2023,99.6,2023,14.8,2021,46.562,2023,2.8937,2023,49.844,2023,3.9438,2023,8.8158,2023,4.7856,2023,86.127,2023\nDZA,Algeria,\"Middle East, North Africa, Afghanistan & Pakistan\",Upper middle income,15159,2023,76.261,2023,19.7,2023,2.766,2023,74.733,2023,732,2023,101.26,2023,55.532,2023,5.6102,2023,14.338,2023,67.61,2023,7.8624,2023,8.698,2023,11.645,2023,25.925,2023,9.8479,2023,31.961,2023,100,2023,0.1,2021,0.7107,2023,4.1283,2023,43.74,2023,0.48462,2023,0.75308,2023,9.3222,2023,76.198,2023\nECU,Ecuador,Latin America & Caribbean,Upper middle income,14321,2023,77.392,2023,11.1,2023,1.823,2023,63.131,2023,1238.1,2023,92.812,2023,67.885,2023,3.8197,2023,52.521,2023,76.715,2023,43.066,2023,55.531,2023,3.51,2023,48.627,2023,29.998,2023,17.467,2023,98.7,2023,18.9,2021,49.809,2023,2.6023,2023,57.163,2023,0.40343,2023,4.5139,2023,2.2157,2023,72.694,2023\nEGY,\"Egypt, Arab Rep.\",\"Middle East, North Africa, Afghanistan & Pakistan\",Lower middle income,16691,2023,71.633,2023,21.3,2023,2.75,2023,42.71,2023,904.67,2023,84.475,2023,37.901,2023,,,18.478,2023,70.7,2023,27.534,2023,41.754,2023,6.753,2023,24.3,2023,18.288,2023,29.199,2023,100,2023,6.1,2021,0.004119,2023,2.4083,2023,40.45,2023,2.4855,2023,4.9333,2023,33.885,2023,74.012,2023\nERI,Eritrea,Sub-Saharan Africa,Low income,,,68.624,2023,25.4,2023,3.713,2023,34.696,2023,86.564,2023,44.044,2022,,,,,72.862,2023,84.144,2023,22,2019,65.177,2023,5.909,2023,48.292,2023,56.355,2023,12.605,2023,54.4,2023,80.7,2021,12.036,2023,0.22021,2023,,,,,,,,,14.349,2020\nESP,Spain,Europe & Central Asia,High income,47323,2023,83.934,2023,2.6,2023,1.12,2023,80.128,2023,4934.9,2023,118.36,2023,93.73,2023,4.5855,2022,52.773,2023,62.652,2023,44.286,2023,4.809,2023,12.179,2023,10.414,2023,3.4978,2023,20.027,2023,100,2023,19,2021,38.168,2023,4.5705,2023,71.798,2023,2.8998,2023,0.33909,2023,3.5325,2023,95.446,2023\nEST,Estonia,Europe & Central Asia,High income,41285,2023,78.793,2023,1.6,2023,1.31,2023,70.677,2023,3506.9,2023,108.44,2023,67.618,2023,5.2073,2022,61.049,2023,70.789,2023,28.713,2023,5.026,2023,6.378,2023,7.0002,2023,2.5943,2023,27.372,2023,100,2023,38,2021,57.234,2023,8.3735,2023,154.59,2023,12.531,2023,1.175,2023,9.1529,2023,93.183,2023\nETH,Ethiopia,Sub-Saharan Africa,Low income,2758,2023,67.315,2023,38.7,2023,3.989,2023,23.059,2023,85.73,2023,,,,,2.9272,2023,58.141,2023,78.961,2023,41.314,2023,69.865,2023,3.375,2023,84.781,2023,62.175,2023,6.3615,2023,55.4,2023,90.6,2021,23.843,2023,0.14777,2023,20.598,2023,2.4015,2023,0.39696,2023,30.219,2023,20.337,2023\nFIN,Finland,Europe & Central Asia,High income,56052,2023,81.585,2023,1.9,2023,1.26,2023,74.006,2023,6433.4,2023,142.86,2023,108.13,2023,6.3758,2022,57.489,2023,63.16,2023,46,2023,3.095,2023,7.149,2023,9.7607,2023,3.6167,2023,21.367,2023,100,2023,50.2,2021,74.164,2023,5.8895,2023,85.514,2023,-0.03889,2023,0.25348,2023,6.2511,2023,93.514,2023\nFJI,Fiji,East Asia & Pacific,Upper middle income,13195,2023,67.316,2023,23.5,2023,2.281,2023,58.607,2023,547.77,2023,98.54,2023,60.968,2023,4.2468,2023,38.419,2023,76.598,2023,10.909,2023,21.169,2023,5.316,2023,33.422,2023,36.764,2023,12.583,2023,99.3,2023,28.4,2022,61.704,2023,1.5558,2023,126.28,2023,1.6537,2023,8.7526,2023,2.9754,2023,74.116,2023\nFRA,France,Europe & Central Asia,High income,54297,2023,82.832,2023,3.4,2023,1.66,2023,78.78,2023,6719.1,2023,103.96,2023,70.454,2023,5.3243,2022,52.108,2023,60.11,2023,37.782,2023,3.507,2023,7.335,2023,8.0809,2023,2.5055,2023,19.246,2023,100,2023,16.2,2021,32.686,2023,4.156,2023,70.626,2023,0.87647,2023,1.2337,2023,4.88,2023,86.836,2023\nFRO,Faroe Islands,Europe & Central Asia,High income,71828,2023,82.952,2023,,,1.8676,2023,39.198,2023,,,,,,,,,,,,,,,4.672,2023,,,,,,,,,100,2023,7.9,2022,0.058394,2023,0.038604,2023,113.34,2023,,,,,,,,\nFSM,\"Micronesia, Fed. Sts.\",East Asia & Pacific,Upper middle income,3841.3,2023,67.198,2023,20.9,2023,2.748,2023,22.433,2023,481.76,2023,,,,,11.559,2020,,,,,14.286,2023,43.719,2023,,,,,,,,,86.9,2023,2,2022,92.026,2023,0.001776,2023,95.265,2023,,,,,5.4087,2022,39.399,2023\nGAB,Gabon,Sub-Saharan Africa,Upper middle income,18701,2023,68.337,2023,26.9,2023,3.647,2023,91.638,2023,672.98,2023,70.264,2019,,,2.3159,2023,41.876,2023,60.709,2023,24.49,2023,91.707,2023,20.161,2023,29.918,2023,29.315,2023,18.279,2023,94.1,2023,91.3,2021,91.469,2023,2.0607,2023,91.479,2023,-1.4616,2023,,,3.629,2023,68.198,2023\nGBR,United Kingdom,Europe & Central Asia,High income,53423,2023,81.238,2023,4.1,2023,1.56,2023,83.16,2023,6364.9,2023,112.12,2023,80.415,2023,5.9068,2021,57.38,2023,66.46,2023,34.615,2023,8.359,2023,4.025,2023,11.861,2023,0.87666,2023,15.917,2023,100,2023,12.2,2021,13.445,2023,4.4478,2023,64.992,2023,0.40312,2023,0.13115,2023,6.794,2023,95.447,2023\nGEO,Georgia,Europe & Central Asia,Upper middle income,22591,2023,74.496,2023,7.6,2023,1.81,2023,60.752,2023,1679,2023,103.18,2023,78.265,2023,3.7092,2023,56.251,2023,73.457,2023,18.44,2023,21.137,2023,11.549,2023,43.565,2023,35.634,2023,16.103,2023,100,2023,25.2,2021,44.618,2023,3.6486,2023,107.15,2023,6.862,2023,13.65,2023,2.4878,2023,81.884,2023\nGHA,Ghana,Sub-Saharan Africa,Lower middle income,6808.5,2023,65.498,2023,28.4,2023,3.397,2023,57.807,2023,234.46,2023,77.817,2022,22.096,2023,2.9096,2022,55.53,2023,62.665,2023,14.545,2023,58.238,2023,2.829,2023,60.651,2023,36.007,2023,17.635,2023,89.5,2023,39,2021,30.698,2023,0.68736,2023,64.388,2023,1.6379,2023,3.0471,2023,38.107,2023,70.674,2023\nGIB,Gibraltar,Europe & Central Asia,High income,,,83.553,2023,,,1.888,2023,100,2023,,,74.35,2023,,,,,,,,,,,8.8,2023,,,,,,,,,100,2023,0,2021,0,2023,16.355,2023,,,,,,,,,,\nGIN,Guinea,Sub-Saharan Africa,Lower middle income,3904.8,2023,60.74,2023,61.4,2023,4.217,2023,37.645,2023,168.74,2023,,,,,1.7247,2023,42.739,2023,63.487,2023,29.63,2023,118.58,2023,5.141,2023,79.75,2023,49.024,2023,13.959,2023,51.1,2023,66.6,2022,20.313,2023,0.34892,2023,95.83,2023,5.8682,2023,2.2173,2023,7.805,2023,32.316,2023\nGMB,\"Gambia, The\",Sub-Saharan Africa,Low income,2963.6,2023,65.86,2023,33.7,2023,4.006,2023,63.802,2023,94.133,2023,107.03,2021,,,2.8084,2023,45.242,2023,49.922,2023,8.6207,2023,58.094,2023,6.479,2023,64.142,2023,29.068,2023,18.596,2023,66.9,2023,47.7,2022,21.99,2023,0.17562,2023,39.962,2023,8.628,2023,21.614,2023,16.974,2023,48.728,2023\nGNB,Guinea-Bissau,Sub-Saharan Africa,Low income,2660.8,2023,64.085,2023,43.4,2023,3.836,2023,45.592,2023,247.13,2023,,,,,,,60.084,2023,69.776,2023,9.8039,2023,81.981,2023,2.632,2023,75.377,2023,62.211,2023,9.6508,2023,40.5,2023,87.4,2022,74.967,2023,0.15293,2023,42.435,2023,1.2102,2023,9.8415,2023,7.1022,2023,28.712,2023\nGNQ,Equatorial Guinea,Sub-Saharan Africa,Upper middle income,15302,2023,63.707,2023,49.2,2023,4.081,2023,71.129,2023,609.3,2023,,,,,,,53.265,2023,67.805,2023,31,2023,150.44,2023,8.218,2023,22.637,2023,55.436,2023,10.119,2023,66.9,2023,4.2,2022,86.389,2023,2.5791,2023,60.689,2023,-1.4529,2023,,,2.8595,2023,63.52,2023\nGRC,Greece,Europe & Central Asia,High income,36701,2023,81.737,2023,3.3,2023,1.26,2023,78.775,2023,3453.9,2023,105.19,2023,165.11,2023,3.3755,2022,44.646,2023,59.56,2023,23,2023,7.044,2023,11.023,2023,23.668,2023,11.476,2023,15.953,2023,100,2023,21.5,2021,36.95,2023,4.9232,2023,92.471,2023,1.9437,2023,0.22307,2023,3.4646,2023,85.01,2023\nGRD,Grenada,Latin America & Caribbean,Upper middle income,17093,2023,75.205,2023,16.7,2023,1.487,2023,36.462,2023,880.32,2023,100.99,2021,,,5.1254,2023,,,,,31.25,2023,29.088,2023,,,,,,,,,94.4,2023,10,2022,51.453,2023,1.4511,2023,,,16.481,2023,3.0453,2023,2.6961,2023,69.413,2023\nGRL,Greenland,Europe & Central Asia,High income,71038,2023,70.972,2023,,,1.769,2023,88.063,2023,,,,,,,,,,,,,,,36.101,2023,,,,,,,,,100,2023,11.7,2022,0.000536,2023,10.286,2023,91.89,2023,,,,,,,,\nGTM,Guatemala,Latin America & Caribbean,Upper middle income,12380,2023,72.602,2023,17.7,2023,2.311,2023,55.608,2023,935.35,2023,47.376,2023,27.295,2023,3.1088,2023,38.14,2023,81.859,2023,20,2023,68.269,2023,2.344,2023,36.613,2023,29.808,2023,22.515,2023,100,2023,62.1,2021,33.24,2023,1.1105,2023,48.33,2023,1.5823,2023,19.158,2023,6.2066,2023,56.727,2023\nGUM,Guam,East Asia & Pacific,High income,,,77.209,2023,,,2.781,2023,94.135,2023,,,,,,,,,56.391,2023,67.991,2023,,,33.39,2023,5.262,2023,11.991,2023,1.6646,2023,19.47,2023,100,2023,6.7,2022,52.255,2023,0.001802,2023,71.867,2022,,,,,,,,\nGUY,Guyana,Latin America & Caribbean,High income,49312,2023,70.18,2023,24,2023,2.412,2023,26.465,2023,1331.1,2023,84.485,2023,25.152,2023,,,46.479,2023,63.657,2023,36.62,2023,69.927,2023,11.917,2023,26.709,2023,13.173,2023,28.316,2023,98.9,2023,12.1,2022,87.11,2023,4.5265,2023,,,-6.7088,2023,3.2248,2023,2.8216,2023,79.355,2023\nHKG,\"Hong Kong SAR, China\",East Asia & Pacific,High income,64388,2023,85.247,2023,,,0.751,2023,100,2023,,,106.19,2022,105.46,2023,3.8033,2023,52.27,2023,63.412,2023,,,1.12,2023,2.949,2023,6.1894,2023,0.1911,2023,14.027,2023,100,2023,0.4,2021,,,4.5275,2023,353.19,2023,32.037,2023,0.11917,2023,2.0966,2023,95.978,2023\nHND,Honduras,Latin America & Caribbean,Lower middle income,6467.9,2023,72.884,2023,13.2,2023,2.5,2023,58.313,2023,553.47,2023,54.501,2023,25.323,2019,4.5496,2023,39.364,2023,73.622,2023,27.344,2023,82.079,2023,6.07,2023,34.372,2023,22.982,2023,21.787,2023,95.6,2023,45.9,2021,53.282,2023,1.1131,2023,98.792,2023,1.6838,2023,26.104,2023,6.6633,2023,58.069,2023\nHRV,Croatia,Europe & Central Asia,High income,41320,2023,78.473,2023,4,2023,1.46,2023,57.243,2023,3229.3,2023,105.03,2023,81.178,2023,4.0917,2021,47.139,2023,57.87,2023,31.788,2023,6.57,2023,6.121,2023,7.2494,2023,4.66,2023,27.443,2023,100,2023,34.1,2021,34.731,2023,4.8357,2023,107.28,2023,3.9031,2023,7.0964,2023,7.9413,2023,83.241,2023\nHTI,Haiti,Latin America & Caribbean,Lower middle income,2939.1,2023,64.936,2023,40.1,2023,2.656,2023,54.45,2023,104.72,2023,,,,,0.96465,2023,59.351,2023,69.813,2023,2.5424,2019,49.775,2023,14.459,2023,75.872,2023,46.674,2023,9.1131,2023,51.3,2023,76.7,2021,13.4,2023,0.29049,2023,25.248,2023,0.12082,2023,19.176,2023,36.814,2023,47.993,2023\nHUN,Hungary,Europe & Central Asia,High income,40333,2023,76.571,2023,3.2,2023,1.55,2023,70.292,2023,2875.2,2023,105.42,2023,56.592,2023,3.8012,2022,53.995,2023,67.945,2023,14.07,2023,17.537,2023,4.096,2023,8.2464,2023,4.4278,2023,31.032,2023,100,2023,15.3,2021,22.74,2023,4.4805,2023,158.62,2023,-33.28,2023,2.4184,2023,17.125,2023,91.45,2023\nIDN,Indonesia,East Asia & Pacific,Upper middle income,13890,2023,71.146,2023,15.7,2023,2.127,2023,58.118,2023,416.59,2023,96,2023,44.881,2023,1.2752,2023,53.487,2023,82.382,2023,21.565,2023,26.419,2023,3.308,2023,50.672,2023,28.779,2023,21.952,2023,99.4,2023,20.2,2021,50.627,2023,2.7475,2023,41.46,2023,1.5712,2023,1.0551,2023,3.6694,2023,69.208,2023\nIMN,Isle of Man,Europe & Central Asia,High income,,,80.999,2023,,,1.548,2023,52.183,2023,,,,,,,,,,,,,,,8.685,2023,,,,,,,,,100,2023,2.7,2022,6.4161,2023,,,,,,,,,,,,\nIND,India,South Asia,Lower middle income,8870.6,2023,72.003,2023,24.5,2023,1.975,2023,35.068,2023,346.25,2023,78.864,2023,34.239,2023,4.0987,2022,30.984,2023,77.115,2023,15.242,2023,14.06,2023,4.172,2023,72.763,2023,43.514,2023,25.029,2023,99.5,2023,34.9,2021,24.407,2023,2.0962,2023,46.323,2023,0.80226,2023,3.4141,2023,5.6491,2023,60.252,2023\nIRL,Ireland,Europe & Central Asia,High income,117660,2023,82.807,2023,3.4,2023,1.5,2023,64.115,2023,8269.1,2023,130.6,2022,77.593,2022,2.9046,2021,60.155,2023,72.43,2023,23.125,2023,4.069,2023,4.243,2023,10.321,2023,4.6323,2023,17.277,2023,100,2023,12.7,2021,11.86,2023,6.1871,2023,239.65,2023,-24.67,2023,0.10063,2023,6.2994,2023,96.866,2023\nIRN,\"Iran, Islamic Rep.\",\"Middle East, North Africa, Afghanistan & Pakistan\",Upper middle income,17045,2023,77.654,2023,10.6,2023,1.695,2023,76.676,2023,1064.1,2023,85.147,2023,58.684,2022,2.8244,2023,14.128,2023,68.182,2023,5.5944,2023,26.204,2023,8.129,2023,40.01,2023,14.072,2023,35.004,2023,100,2023,0.9,2021,6.6262,2023,9.0072,2023,49.394,2023,0.31089,2023,,,44.579,2023,83.711,2023\nIRQ,Iraq,\"Middle East, North Africa, Afghanistan & Pakistan\",Upper middle income,13202,2023,72.324,2023,20.7,2023,3.249,2023,69.868,2023,842.79,2023,,,,,,,10.913,2023,72.924,2023,29.052,2023,58.006,2023,15.239,2023,27.073,2023,8.3606,2023,26.621,2023,100,2023,1.1,2021,1.6257,2023,5.1687,2023,69.461,2023,-1.9947,2023,0.43205,2023,4.3584,2023,81.809,2023\nISL,Iceland,Europe & Central Asia,High income,69268,2023,82.456,2023,2.1,2023,1.55,2023,94.152,2023,6618.2,2023,108.91,2023,76.52,2023,7.308,2022,70.368,2023,78.93,2023,47.619,2023,3.369,2023,3.518,2023,10.281,2023,3.7767,2023,18.248,2023,100,2023,82.4,2021,0.5906,2023,8.3493,2023,87.239,2023,6.7756,2023,0.69778,2023,8.7363,2023,97.949,2023\nISR,Israel,\"Middle East, North Africa, Afghanistan & Pakistan\",High income,47671,2023,83.195,2023,2.7,2023,2.85,2023,91.509,2023,4033.2,2023,99.301,2023,57.143,2023,5.9329,2022,61.338,2023,68.896,2023,24.167,2023,6.204,2023,3.371,2023,7.889,2023,0.81239,2023,15.424,2023,100,2023,6.2,2021,6.7468,2023,6.1408,2023,57.978,2023,3.1497,2023,0.19285,2023,4.2252,2023,87.038,2023\nITA,Italy,Europe & Central Asia,High income,52843,2023,83.351,2023,2.3,2023,1.21,2023,69.538,2023,4866,2023,100.68,2023,75.95,2023,4.0678,2022,41.312,2023,58.816,2023,32.25,2023,2.852,2023,7.627,2023,14.546,2023,3.5944,2023,26.637,2023,100,2023,17.5,2021,31.777,2023,5.1591,2023,65.103,2023,1.8136,2023,0.51318,2023,5.6222,2023,87.028,2023\nJAM,Jamaica,Latin America & Caribbean,Upper middle income,11399,2023,71.479,2023,16.7,2023,1.358,2023,58.451,2023,868.62,2023,85.435,2023,,,5.6545,2023,63.047,2023,76.117,2023,28.571,2023,36.541,2023,3.022,2023,31.728,2023,14.55,2023,17.244,2023,97.7,2023,10.5,2021,56.19,2023,2.7128,2023,,,2.299,2023,16.811,2023,6.4741,2023,89.473,2023\nJOR,Jordan,\"Middle East, North Africa, Afghanistan & Pakistan\",Upper middle income,10309,2023,77.814,2023,12.3,2023,2.639,2023,92.682,2023,797.85,2023,91.97,2023,33.057,2023,3.5149,2023,15.933,2023,62.524,2023,12.308,2023,18.425,2023,16.62,2023,8.1823,2023,3.2786,2023,16.369,2023,100,2023,11.5,2021,0.79622,2023,2.1016,2023,,,3.5749,2023,7.7686,2023,2.0849,2023,92.534,2023\nJPN,Japan,East Asia & Pacific,High income,47387,2023,84.041,2023,1.8,2023,1.2,2023,92.083,2023,5365.1,2023,101.54,2023,64.491,2023,3.3366,2021,54.847,2023,71.461,2023,10.345,2023,1.737,2023,2.6,2023,7.8791,2023,3.0051,2023,23.709,2023,100,2023,8.8,2021,68.347,2023,8.0506,2023,43.595,2023,0.4563,2023,0.10747,2023,3.2681,2023,85.01,2023\nKAZ,Kazakhstan,Europe & Central Asia,Upper middle income,34703,2023,74.402,2023,7.6,2023,3.012,2023,61.756,2023,1460,2023,95.239,2023,54.656,2023,4.8647,2023,65.029,2023,76.294,2023,18.367,2023,18.235,2023,4.835,2023,24.953,2023,12.025,2023,19.808,2023,100,2023,2,2021,1.2937,2023,12.564,2023,62.334,2023,2.1859,2023,0.116,2023,14.522,2023,92.878,2023\nKEN,Kenya,Sub-Saharan Africa,Lower middle income,5691.8,2023,63.646,2023,34.7,2023,3.208,2023,31.633,2023,274.47,2023,84.308,2023,8.6768,2023,3.9623,2023,62.946,2023,72.098,2023,23.276,2023,56.313,2023,5.409,2023,64.269,2023,47.156,2023,12.16,2023,76.2,2023,67.7,2021,6.5158,2023,0.38432,2023,40.934,2023,0.56253,2023,3.9326,2023,7.6714,2023,32.07,2023\nKGZ,Kyrgyz Republic,Europe & Central Asia,Lower middle income,6575.8,2023,72.249,2023,15,2023,2.7,2023,34.706,2023,348.63,2023,91.266,2023,53.589,2023,6.8269,2023,43.495,2023,71.172,2023,20,2023,28.324,2023,3.498,2023,29.935,2023,16.771,2023,26.002,2023,100,2023,27.6,2021,6.5451,2023,1.441,2023,132.37,2023,1.0487,2023,18.859,2023,10.753,2023,91.044,2023\nKHM,Cambodia,East Asia & Pacific,Lower middle income,6695.3,2023,70.668,2023,17,2023,2.579,2023,40.629,2023,350.11,2023,56.786,2023,17.436,2023,2.1809,2023,77.22,2023,87.885,2023,13.6,2023,46.89,2023,0.256,2023,52.861,2023,35.305,2023,27.563,2023,95,2023,52.4,2021,39.376,2023,1.0856,2023,134.21,2023,9.351,2023,6.571,2023,2.1275,2023,68.925,2023\nKIR,Kiribati,East Asia & Pacific,Lower middle income,3175,2023,66.473,2023,39.8,2023,3.147,2023,61.524,2023,400.91,2023,94.744,2023,,,16.391,2023,,,,,6.6667,2023,44.026,2023,,,,,,,,,95.9,2023,41.9,2022,1.3194,2023,0.57346,2023,106.48,2023,1.7523,2023,3.9884,2023,9.2831,2023,88,2023\nKNA,St. Kitts and Nevis,Latin America & Caribbean,High income,30617,2023,72.145,2023,14.4,2023,1.505,2023,31.701,2023,1936,2023,137.51,2023,,,3.4973,2023,,,,,31.25,2023,35.183,2023,,,,,,,,,100,2023,1.5,2022,42.146,2023,2.791,2023,,,2.826,2023,3.5231,2023,3.5571,2023,76.59,2023\nKOR,\"Korea, Rep.\",East Asia & Pacific,High income,54029,2023,83.429,2023,2.4,2023,0.721,2023,81.165,2023,4797.6,2023,96.298,2023,106.71,2023,5.4091,2022,56.038,2023,72.58,2023,19.064,2023,0.537,2023,2.675,2023,18.187,2023,5.3243,2023,23.991,2023,100,2023,3.6,2021,64.413,2023,11.416,2023,82.258,2023,1.0322,2023,0.38522,2023,3.5975,2023,97.416,2023\nKWT,Kuwait,\"Middle East, North Africa, Afghanistan & Pakistan\",High income,47790,2023,83.188,2023,7.2,2023,1.524,2023,100,2023,2566.8,2023,,,51.897,2021,5.0263,2023,48.179,2023,88.832,2023,3.0769,2023,1.576,2023,2.08,2023,2.1688,2023,1.9505,2023,25.204,2023,100,2023,0.1,2021,0.35353,2023,22.697,2023,96.034,2023,1.278,2023,0.012863,2023,3.6422,2023,99.747,2023\nLAO,Lao PDR,East Asia & Pacific,Lower middle income,8372.2,2023,68.964,2023,28.2,2023,2.421,2023,38.807,2023,123.25,2023,54.433,2023,14.884,2023,1.2338,2023,61.407,2023,70.585,2023,21.951,2023,81.654,2023,1.186,2023,76.907,2023,69.388,2023,7.2489,2023,96.5,2023,49.2,2022,56.788,2023,3.3586,2023,,,11.243,2023,1.8127,2023,31.23,2023,64.398,2023\nLBN,Lebanon,\"Middle East, North Africa, Afghanistan & Pakistan\",Lower middle income,11330,2023,77.817,2023,14.7,2023,2.239,2023,90.452,2023,643.85,2023,62.828,2023,54.401,2023,1.5042,2023,22.234,2023,66.721,2023,6.25,2023,20.831,2023,10.985,2023,19.394,2023,3.513,2023,20.123,2023,100,2023,6.8,2021,13.796,2023,1.8739,2023,104.21,2023,3.2644,2023,33.35,2023,221.34,2023,81.706,2023\nLBR,Liberia,Sub-Saharan Africa,Low income,1616.9,2023,62.163,2023,63.6,2023,3.95,2023,54.998,2023,233.05,2023,37.742,2020,,,2.2665,2023,71.966,2023,81.437,2023,10.959,2023,126.01,2023,2.905,2023,77.395,2023,42.586,2023,8.2014,2023,32.5,2023,92.8,2022,66.525,2023,0.15283,2023,,,7.1135,2023,21.645,2023,10.094,2023,31.224,2023\nLBY,Libya,\"Middle East, North Africa, Afghanistan & Pakistan\",Upper middle income,12477,2023,69.339,2023,16.3,2023,2.355,2023,87.865,2023,1055.4,2023,,,,,,,33.465,2023,63.158,2023,16.471,2023,5.923,2023,18.713,2023,22.27,2023,10.596,2023,18.284,2023,73.2,2023,3.1,2021,0.11708,2023,8.6514,2023,161.07,2023,1.805,2023,,,2.3732,2023,82.105,2023\nLCA,St. Lucia,Latin America & Caribbean,Upper middle income,23636,2023,72.697,2023,16,2023,1.379,2023,29.098,2023,1228.5,2023,88.682,2023,15.04,2023,2.7421,2023,62.135,2023,75.222,2023,11.111,2023,27.829,2023,12.094,2023,23.922,2023,9.9292,2023,15.073,2023,100,2023,9.7,2022,53.672,2023,1.6566,2023,,,8.3185,2023,2.5925,2023,3.8191,2023,67.444,2023\nLIE,Liechtenstein,Europe & Central Asia,High income,,,84.595,2023,,,1.45,2023,14.678,2023,9795.2,2023,118.73,2021,46.019,2021,,,,,,,28,2023,1.718,2023,,,,,,,,,100,2023,56.9,2022,36.313,2023,,,,,,,,,,,98.132,2023\nLKA,Sri Lanka,South Asia,Upper middle income,13065,2023,77.483,2023,5.3,2023,1.974,2023,20.146,2023,507.06,2023,87.953,2023,20.741,2023,1.8277,2023,29.6,2023,66.948,2023,5.3333,2023,15.091,2023,4.528,2023,39.299,2023,26.456,2023,26.264,2023,100,2023,48.8,2021,34.442,2023,0.97928,2023,43.348,2023,0.84802,2023,7.1629,2023,16.541,2023,51.2,2023\nLSO,Lesotho,Sub-Saharan Africa,Lower middle income,2592.5,2023,57.375,2023,58.4,2023,2.694,2023,42.678,2023,385.6,2023,,,,,7.2901,2023,48.426,2023,67.301,2023,26.446,2023,70.642,2023,16.348,2023,32.858,2023,31.54,2023,32.975,2023,57.3,2023,34.9,2022,1.137,2023,0.42895,2023,140.72,2023,1.1707,2023,22.525,2023,6.3422,2023,48.986,2023\nLTU,Lithuania,Europe & Central Asia,High income,46334,2023,77.29,2023,2.9,2023,1.18,2023,68.575,2023,3818.7,2023,105.43,2023,77.006,2023,4.2528,2022,57.914,2023,68.623,2023,28.369,2023,5.854,2023,6.841,2023,10.786,2023,5.0592,2023,25.808,2023,100,2023,33.2,2021,35.314,2023,4.5199,2023,147.99,2023,4.7676,2023,1.2155,2023,9.1173,2023,88.503,2023\nLUX,Luxembourg,Europe & Central Asia,High income,130050,2023,83.31,2023,1.9,2023,1.25,2023,94.802,2023,8329.1,2023,107.74,2023,21.537,2023,3.7445,2022,57.196,2023,65.849,2023,33.333,2023,4.023,2023,5.184,2023,6.8539,2023,0.94651,2023,9.0028,2023,100,2023,20.5,2021,34.454,2023,10.416,2023,402.57,2023,-9.6559,2023,2.8393,2023,3.7414,2023,99.348,2023\nLVA,Latvia,Europe & Central Asia,High income,37278,2023,75.427,2023,2.4,2023,1.36,2023,68.359,2023,3033.9,2023,102.13,2023,85.736,2023,4.3197,2022,55.436,2023,67.677,2023,32,2023,7.565,2023,6.465,2023,8.2746,2023,5.8352,2023,23.325,2023,100,2023,44,2021,55.501,2023,3.6632,2023,135.64,2023,3.9607,2023,2.8863,2023,8.938,2023,92.188,2023\nMAC,\"Macao SAR, China\",East Asia & Pacific,High income,104820,2023,83.18,2023,,,0.586,2023,100,2023,,,92.581,2023,129.15,2023,3.5018,2023,62.631,2023,74.419,2023,,,0.465,2023,2.206,2023,3.8606,2023,0.38905,2023,11.331,2023,100,2023,11,2022,,,2.4757,2023,145.87,2023,2.5081,2023,0.24441,2023,0.47638,2023,89.826,2023\nMAF,St. Martin (French part),Latin America & Caribbean,High income,,,80.224,2023,,,2.718,2023,100,2023,,,,,,,,,,,,,,,14.29,2023,,,,,,,,,100,2023,,,23.396,2023,,,,,,,,,,,,\nMAR,Morocco,\"Middle East, North Africa, Afghanistan & Pakistan\",Lower middle income,8915.4,2023,75.313,2023,15.3,2023,2.23,2023,62.674,2023,606.04,2023,87.735,2023,47.469,2023,6.021,2023,19.671,2023,68.622,2023,24.304,2023,25.103,2023,8.896,2023,36.154,2023,29.097,2023,23.257,2023,100,2023,10.9,2021,12.76,2023,1.8574,2023,93.118,2023,0.72586,2023,8.0457,2023,6.0911,2023,91,2023\nMCO,Monaco,Europe & Central Asia,High income,,,86.372,2023,2.3,2023,2.11,2023,100,2023,9797.2,2023,,,,,1.7322,2023,,,,,45.833,2023,9.69,2023,,,,,,,,,100,2023,,,0,2023,,,,,,,,,,,98.87,2023\nMDA,Moldova,Europe & Central Asia,Upper middle income,15981,2023,71.198,2023,14.9,2023,1.731,2023,43.001,2023,1181.2,2023,97.89,2023,71.168,2023,6.5571,2023,70.064,2023,71.679,2023,38.614,2023,23.04,2023,1.57,2023,58.495,2023,51.123,2023,13.316,2023,100,2023,21.4,2021,11.28,2023,3.3394,2023,93.995,2023,2.1595,2023,12.039,2023,13.417,2023,76.503,2023\nMDG,Madagascar,Sub-Saharan Africa,Low income,1629.6,2023,63.632,2023,43.7,2023,3.972,2023,31.98,2023,62.841,2023,34.132,2021,6.1467,2023,3.0477,2023,82.866,2023,88.081,2023,18.543,2023,129.8,2023,3.044,2023,84.791,2023,69.892,2023,9.8359,2023,39.4,2023,83.1,2022,17.481,2023,0.14727,2023,62.762,2023,3.2395,2023,1.9421,2023,9.8743,2023,18.241,2023\nMDV,Maldives,South Asia,Upper middle income,22333,2023,81.041,2023,5,2023,1.575,2023,41.51,2023,2287.9,2023,79.357,2023,48.497,2022,5.1671,2023,40.311,2023,76.108,2023,4.5977,2023,5.425,2023,4.019,2023,17.48,2023,12.021,2023,16.947,2023,100,2023,1.2,2022,12.483,2023,3.4111,2023,149.35,2023,11.582,2023,0.081304,2023,2.9037,2023,84.553,2023\nMEX,Mexico,Latin America & Caribbean,Upper middle income,21865,2023,75.069,2023,12.4,2023,1.91,2023,79.473,2023,1368,2023,102.06,2023,47.475,2023,4.0599,2022,47.317,2023,77.551,2023,50,2023,60.099,2023,2.765,2023,26.11,2023,11.965,2023,25.031,2023,99.7,2023,13,2021,34.22,2023,3.6658,2023,73.739,2023,1.7118,2023,3.6913,2023,5.528,2023,81.183,2023\nMHL,Marshall Islands,East Asia & Pacific,Upper middle income,6774.8,2023,66.945,2023,23.4,2023,2.919,2023,78.359,2023,874.11,2023,89.552,2023,41.335,2022,7.7009,2022,,,,,12.121,2023,71.839,2023,,,,,,,,,100,2023,12.2,2022,53.646,2023,0.002576,2023,118.18,2023,3.4656,2023,22.304,2023,,,64.076,2023\nMKD,North Macedonia,Europe & Central Asia,Upper middle income,23455,2023,75.316,2023,3,2023,1.5,2023,62.252,2023,1807.6,2023,90.072,2023,55.008,2023,,,42.158,2023,62.096,2023,42.5,2023,12.963,2023,13.174,2023,9.9386,2023,7.7708,2023,31.04,2023,100,2023,19.5,2021,40.943,2023,4.3879,2023,147.79,2023,4.046,2023,2.9168,2023,9.3619,2023,88.5,2023\nMLI,Mali,Sub-Saharan Africa,Low income,2861.5,2023,60.439,2023,49.3,2023,5.614,2023,31.003,2023,103.89,2023,38.939,2023,,,4.1847,2023,53.06,2023,81.141,2023,28.571,2023,138.56,2023,2.947,2023,76.45,2023,63.846,2023,8.6428,2023,54.5,2023,71.1,2022,8.753,2023,0.30195,2023,57.629,2023,2.8354,2023,4.218,2023,2.0588,2023,36.039,2023\nMLT,Malta,\"Middle East, North Africa, Afghanistan & Pakistan\",High income,60460,2023,83.356,2023,4.8,2023,1.06,2023,95.627,2023,5706.1,2023,103.03,2023,80.525,2023,4.7126,2022,55.525,2023,72.397,2023,27.848,2023,10.398,2023,3.479,2023,10.261,2023,1.1104,2023,18.02,2023,100,2023,8.6,2021,1.4914,2023,3.2342,2023,221.13,2023,108.74,2023,0.06885,2023,5.094,2023,92.073,2023\nMMR,Myanmar,East Asia & Pacific,Lower middle income,5364.1,2023,66.889,2023,33.8,2023,2.115,2023,30.382,2023,283.19,2023,,,,,1.9998,2019,41.051,2023,69.736,2023,15.294,2021,33.506,2023,2.977,2023,62.815,2023,45.245,2023,18.744,2023,76.8,2023,62.9,2021,42.402,2023,0.57711,2023,,,2.2772,2023,3.4013,2019,8.8251,2019,45.448,2020\nMNE,Montenegro,Europe & Central Asia,Upper middle income,27243,2023,77.588,2023,2,2023,1.74,2023,65.473,2023,2908,2023,93.872,2023,55.174,2023,,,51.777,2023,66.13,2023,20.988,2023,9.375,2023,13.146,2023,14.946,2023,4.4593,2023,18.434,2023,100,2023,39.6,2021,61.487,2023,,,116.81,2023,6.8801,2023,10.532,2023,8.5848,2023,88.552,2023\nMNG,Mongolia,East Asia & Pacific,Upper middle income,16223,2023,72.122,2023,11.4,2023,2.7,2023,70.446,2023,1108.9,2023,96.818,2023,67.941,2023,3.6576,2023,52.467,2023,69.493,2023,17.105,2023,19.739,2023,5.178,2023,39.294,2023,28.392,2023,22.633,2023,100,2023,3,2021,9.0974,2023,7.7999,2023,142.86,2023,11.058,2023,2.24,2023,10.348,2023,83.743,2023\nMNP,Northern Mariana Islands,East Asia & Pacific,High income,,,78.808,2023,,,2.348,2023,91.975,2023,,,,,,,,,,,,,,,26.151,2023,,,,,,,,,100,2023,0.5,2022,53.304,2023,0.002215,2023,93.157,2022,,,,,,,,\nMOZ,Mozambique,Sub-Saharan Africa,Low income,1512.7,2023,63.611,2023,44.9,2023,4.763,2023,35.715,2023,142.62,2023,,,,,5.9761,2022,77.269,2023,80.544,2023,43.2,2023,153.45,2023,6.661,2023,83.972,2023,73.051,2023,6.4017,2023,36,2023,76.9,2021,41.681,2023,0.31868,2023,106.03,2023,12.823,2023,1.2167,2023,7.127,2023,19.946,2023\nMRT,Mauritania,Sub-Saharan Africa,Lower middle income,6276.5,2023,68.484,2023,31.1,2023,4.697,2023,59.714,2023,301.7,2023,36.028,2020,5.9719,2020,4.7152,2023,26.198,2023,57.002,2023,23.295,2023,88.903,2023,10.37,2023,53.84,2023,33.405,2023,14.827,2023,50.3,2023,19.6,2022,0.98367,2023,0.96117,2023,92.165,2023,7.9378,2023,1.5695,2023,4.9531,2023,44.956,2023\nMUS,Mauritius,Sub-Saharan Africa,Upper middle income,26471,2023,73.412,2023,13.8,2023,1.4,2023,39.004,2023,1565.9,2023,89.502,2020,43.339,2023,4.5748,2023,47.644,2023,70.301,2023,20,2023,19.768,2023,5.571,2023,15.572,2023,5.0717,2023,21.158,2023,100,2023,8.6,2021,19.145,2023,3.4617,2023,147.32,2023,5.6648,2023,2.2412,2023,7.053,2023,79.5,2023\nMWI,Malawi,Sub-Saharan Africa,Low income,1649.3,2023,67.353,2023,38.4,2023,3.648,2023,16.975,2023,125.34,2023,36.644,2023,2.7081,2022,2.7489,2022,58.644,2023,67.726,2023,20.725,2023,113.58,2023,5.009,2023,60.006,2023,65.299,2023,7.3287,2023,15.6,2023,62.9,2022,22.441,2023,0.22292,2023,42.438,2023,1.6011,2023,1.5917,2023,28.79,2023,17.988,2023\nMYS,Malaysia,East Asia & Pacific,Upper middle income,32858,2023,76.657,2023,6.9,2023,1.55,2023,76.443,2023,1441.2,2023,79.447,2023,37.275,2023,3.5148,2023,51.592,2023,79.306,2023,13.514,2023,5.962,2023,3.858,2023,22.146,2023,9.7497,2023,25.997,2023,100,2023,7.5,2021,57.844,2023,8.039,2023,132.59,2023,2.4135,2023,1.6814,2023,2.4889,2023,97.693,2023\nNAM,Namibia,Sub-Saharan Africa,Lower middle income,10126,2023,67.385,2023,38.3,2023,3.212,2023,49.955,2023,1068.4,2023,81.617,2023,26.109,2022,9.3919,2022,54.828,2023,63.258,2023,44.231,2023,66.034,2023,19.154,2023,30.49,2023,22.942,2023,16.392,2023,56.7,2023,30,2021,9.7709,2023,1.2196,2023,109.82,2023,18.323,2023,0.66975,2023,5.8799,2023,63.695,2023\nNCL,New Caledonia,East Asia & Pacific,High income,,,78.766,2023,,,1.98,2023,67.752,2023,,,,,,,,,52.221,2023,62.499,2023,,,12.156,2023,10.922,2023,13.873,2023,1.8095,2023,21.881,2023,100,2023,9.6,2022,48.052,2023,16.782,2023,51.631,2023,3.8585,2023,,,,,,\nNER,Niger,Sub-Saharan Africa,Low income,1713,2023,61.183,2023,66.9,2023,6.061,2023,17.751,2023,76.489,2023,21.561,2023,4.1517,2019,4.0741,2023,72.501,2023,86.417,2023,25.904,2022,145.32,2023,0.407,2023,84.203,2023,74.191,2023,9.2132,2023,20.1,2023,79.6,2021,0.84072,2023,0.12091,2023,30.718,2023,6.0505,2023,3.6805,2023,3.701,2023,12.981,2023\nNGA,Nigeria,Sub-Saharan Africa,Lower middle income,7843,2023,54.462,2023,70.1,2023,4.482,2023,62.175,2023,260.14,2023,46.893,2023,,,0.31907,2023,80.693,2023,84.391,2023,3.9106,2023,86.432,2023,3.074,2023,66.963,2023,34.705,2023,16.822,2023,61.2,2023,80.3,2021,19.087,2023,0.55234,2023,,,0.3842,2023,4.0111,2023,24.66,2023,40.064,2023\nNIC,Nicaragua,Latin America & Caribbean,Lower middle income,7496.5,2023,74.947,2023,12,2023,2.218,2023,59.125,2023,688.67,2023,70.175,2023,30.364,2023,2.8695,2023,50.728,2023,81.974,2023,51.648,2023,93.452,2023,4.698,2023,39.326,2023,31.002,2023,16.917,2023,88.3,2023,50.4,2021,25.823,2023,0.81143,2023,105.02,2023,6.2558,2023,26.184,2023,8.3877,2023,60.301,2023\nNLD,Netherlands,Europe & Central Asia,High income,70199,2023,81.863,2023,3.4,2023,1.43,2023,95.322,2023,7727,2023,137.51,2023,86.594,2023,5.1792,2022,63.079,2023,72.478,2023,40,2023,1.858,2023,3.535,2023,13.463,2023,1.8127,2023,14.332,2023,100,2023,12.2,2021,10.942,2023,6.8757,2023,165.03,2023,-30.253,2023,0.38003,2023,3.8423,2023,97.007,2023\nNOR,Norway,Europe & Central Asia,High income,94365,2023,83.012,2023,2,2023,1.4,2023,83.072,2023,9523.3,2023,117.78,2023,95.057,2023,5.4323,2022,62.371,2023,69.489,2023,46.154,2023,1.405,2023,3.574,2023,4.2632,2023,2.3953,2023,18.717,2023,100,2023,61.4,2021,33.254,2023,7.5375,2023,77.401,2023,2.745,2023,0.19143,2023,5.4958,2023,99,2023\nNPL,Nepal,South Asia,Lower middle income,4861.2,2023,70.354,2023,23.1,2023,1.984,2023,66.543,2023,332.16,2023,89.89,2023,19.036,2023,3.9564,2023,27.302,2023,53.169,2023,33.088,2023,67.169,2023,10.437,2023,77.534,2023,23.951,2023,30.849,2023,94,2023,73.7,2021,43.482,2023,0.51969,2023,41.57,2023,0.18227,2023,26.223,2023,7.1159,2023,45.807,2023\nNRU,Naoero,East Asia & Pacific,High income,11859,2023,62.109,2023,8.2,2023,3.331,2023,100,2023,2474.2,2023,90.1,2023,,,5.7771,2023,,,,,10.526,2023,76.239,2023,,,,,,,,,100,2023,1.9,2022,0,2023,0,2023,135,2023,0.89536,2023,0.54516,2023,,,83.04,2023\nNZL,New Zealand,East Asia & Pacific,High income,49593,2023,81.759,2023,4.1,2023,1.57,2023,83.89,2023,5531.3,2023,113.4,2023,76.381,2023,5.2133,2023,66.922,2023,76.215,2023,44.262,2023,10.879,2023,3.734,2023,13.073,2023,5.6113,2023,20.538,2023,100,2023,28.9,2021,38.616,2023,6.1108,2023,49.866,2023,1.7143,2023,0.16306,2022,5.7332,2023,93.326,2023\nOMN,Oman,\"Middle East, North Africa, Afghanistan & Pakistan\",High income,37794,2023,80.031,2023,8.4,2023,2.525,2023,79.57,2023,1444.4,2023,91.965,2022,43.843,2021,4.3831,2022,30.321,2023,88.06,2023,0,2023,5.986,2023,3.176,2023,3.8018,2023,6.143,2023,39.719,2023,100,2023,0.1,2021,0.00517,2023,18.96,2023,106.45,2023,11.816,2023,0.036743,2023,0.95078,2023,95.252,2023\nPAK,Pakistan,\"Middle East, North Africa, Afghanistan & Pakistan\",Lower middle income,5418.8,2023,67.649,2023,49.7,2023,3.605,2023,38.819,2023,152.1,2023,42.291,2023,10.477,2023,1.9466,2023,23.997,2023,80.077,2023,20.468,2023,41.095,2023,5.237,2023,55.869,2023,36.774,2023,25.152,2023,95.6,2023,41.6,2021,4.0874,2023,0.84398,2023,28.468,2023,0.60828,2023,7.8881,2023,30.768,2023,18.935,2020\nPAN,Panama,Latin America & Caribbean,High income,35873,2023,79.594,2023,11.9,2023,2.119,2023,65.86,2023,3318.2,2023,,,53.695,2023,2.4723,2023,52.694,2023,77.802,2023,22.535,2023,57.342,2023,6.544,2023,36.068,2023,14.708,2023,17.462,2023,97,2023,28,2021,62.29,2023,2.8571,2023,88.349,2023,3.2638,2023,0.61528,2023,1.4886,2023,68.549,2023\nPER,Peru,Latin America & Caribbean,Upper middle income,15342,2023,77.74,2023,11.3,2023,1.98,2023,84.781,2023,956.48,2023,111.4,2023,,,4.2454,2023,65.083,2023,80.483,2023,38.76,2023,43.562,2023,4.899,2023,48.616,2023,23.967,2023,16.358,2023,96.2,2023,30.6,2021,52.936,2023,1.9228,2023,50.907,2023,1.6434,2023,1.6591,2023,6.4556,2023,79.485,2023\nPHL,Philippines,East Asia & Pacific,Upper middle income,9898.5,2023,69.833,2023,22,2023,1.916,2023,55.124,2023,560.42,2023,91.549,2023,44.239,2023,3.6237,2023,50.445,2023,72.641,2023,27.331,2023,31.887,2023,2.2,2023,34.258,2023,22.037,2023,18.944,2023,98,2023,28,2021,24.663,2023,1.414,2023,67.42,2023,2.0421,2023,8.9455,2023,5.978,2023,77.867,2023\nPLW,Palau,East Asia & Pacific,High income,16487,2023,69.269,2023,19,2023,1.907,2023,79.153,2023,1856.7,2023,97.286,2023,41.131,2023,3.4373,2023,,,,,6.25,2023,29.927,2023,,,,,,,,,100,2023,0.9,2022,90.828,2023,78.857,2023,106.76,2023,28.931,2023,0.80317,2023,12.82,2023,82.916,2023\nPNG,Papua New Guinea,East Asia & Pacific,Lower middle income,4206.4,2023,66.134,2023,32.2,2023,3.099,2023,15.058,2023,133,2023,52.093,2023,,,0.78212,2023,50.644,2023,53.215,2023,2.7027,2023,54.069,2023,2.649,2023,71.479,2023,38.078,2023,7.5307,2023,20.5,2023,54.6,2022,75.159,2023,0.52918,2023,,,0.14052,2023,0.043827,2023,2.2987,2023,18.561,2023\nPOL,Poland,Europe & Central Asia,High income,43673,2023,78.259,2023,3.7,2023,1.2,2023,59.886,2023,3331.8,2023,108.39,2023,76.879,2023,4.3137,2022,52.209,2023,66.852,2023,29.348,2023,6.191,2023,2.743,2023,16.561,2023,8.4867,2023,29.536,2023,100,2023,15.2,2021,30.962,2023,7.6498,2023,110.02,2023,4.3892,2023,1.0511,2023,11.529,2023,86.415,2023\nPRI,Puerto Rico (US),Latin America & Caribbean,High income,42838,2023,81.69,2023,,,0.92,2023,94.177,2023,,,110.41,2023,77.926,2023,4.269,2023,36.29,2023,48.847,2023,,,14.076,2023,5.725,2023,10.375,2023,1.2038,2023,15.169,2023,100,2023,2.5,2022,50.336,2023,4.5665,2023,101.66,2023,,,,,,,87.292,2022\nPRK,\"Korea, Dem. People's Rep.\",East Asia & Pacific,Low income,,,73.642,2023,14.5,2023,1.78,2023,63.538,2023,,,,,,,,,77.724,2023,86.783,2023,17.613,2023,0.512,2023,3.463,2023,56.893,2023,54.493,2023,22.656,2023,57.5,2023,14.7,2021,63.992,2023,2.4854,2023,,,,,,,,,,\nPRT,Portugal,Europe & Central Asia,High income,41768,2023,82.329,2023,2.7,2023,1.45,2023,61.205,2023,4678.8,2023,120.35,2023,77.678,2023,4.5516,2022,54.719,2023,62.861,2023,36.087,2023,6.985,2023,6.498,2023,10.219,2023,3.1071,2023,25.477,2023,100,2023,32.3,2021,36.584,2023,3.5367,2023,93.136,2023,3.9563,2023,0.59368,2023,4.3113,2023,85.79,2023\nPRY,Paraguay,Latin America & Caribbean,Upper middle income,15832,2023,73.844,2023,15,2023,2.422,2023,69.347,2023,1469.4,2023,79.752,2023,,,3.3937,2023,58.994,2023,82.624,2023,22.5,2023,70.332,2023,5.794,2023,36.23,2023,17.171,2023,18.01,2023,99.8,2023,58.8,2021,36.93,2023,1.1312,2023,82.578,2023,2.577,2023,2.1577,2023,4.632,2023,78.095,2023\nPSE,West Bank and Gaza,\"Middle East, North Africa, Afghanistan & Pakistan\",Lower middle income,5562.4,2023,65.17,2023,16.8,2023,3.311,2023,86.858,2023,604.44,2023,89.121,2023,44.49,2023,5.4344,2021,18.934,2022,72.095,2022,,,36.043,2023,24.42,2022,18.381,2022,6.3434,2022,29.88,2022,100,2023,15.4,2022,1.8423,2023,,,76.173,2023,0.55559,2023,17.409,2023,5.8711,2023,86.638,2023\nPYF,French Polynesia,East Asia & Pacific,High income,,,84.07,2023,,,1.501,2023,61.697,2023,,,,,,,,,47.404,2023,59.22,2023,,,24.344,2023,11.613,2023,15.127,2023,2.0675,2023,14.477,2023,100,2023,7,2022,43.06,2023,3.3018,2023,71.672,2023,-0.10584,2023,,,,,,\nQAT,Qatar,\"Middle East, North Africa, Afghanistan & Pakistan\",High income,116160,2023,82.368,2023,4.9,2023,1.729,2023,99.284,2023,2900.6,2023,100.14,2023,38.206,2023,3.2337,2020,63.308,2023,95.584,2023,4.4444,2023,5.693,2023,0.13,2023,0.44327,2023,1.6906,2023,38.961,2023,100,2023,0,2021,0.12184,2023,48.643,2023,100.21,2022,-0.22262,2023,0.67468,2023,3.0276,2023,98.152,2023\nROU,Romania,Europe & Central Asia,High income,40117,2023,76.405,2023,5.6,2023,1.54,2023,52.165,2023,2614.1,2023,81.632,2023,55.168,2023,3.2788,2022,42.172,2023,62.134,2023,19.091,2023,33.75,2023,5.589,2023,13.323,2023,11.915,2023,33.165,2023,100,2023,23.6,2021,30.189,2023,3.6857,2023,83.375,2023,2.5043,2023,2.8655,2023,10.397,2023,89.203,2023\nRUS,Russian Federation,Europe & Central Asia,High income,39881,2023,73.255,2023,4.2,2023,1.41,2023,74.981,2023,3203.8,2023,92.484,2023,93.728,2023,4.1645,2023,55.363,2023,70.282,2023,16.444,2023,12.974,2023,3.076,2023,5.198,2023,5.4593,2023,25.943,2023,100,2023,3.5,2021,50.739,2023,13.546,2023,41.34,2023,-0.4909,2023,0.12786,2023,5.8657,2023,92.245,2023\nRWA,Rwanda,Sub-Saharan Africa,Low income,3168,2023,67.785,2023,30.1,2023,3.698,2023,28.856,2023,177.01,2023,45.125,2023,8.8862,2023,4.92,2023,58.044,2023,69.791,2023,61.25,2023,30.779,2023,12.352,2023,40.172,2023,51.869,2023,14.231,2023,63.9,2023,79.9,2022,25.474,2023,0.16398,2023,66.893,2023,3.0908,2023,3.4989,2023,19.79,2023,28.806,2023\nSAU,Saudi Arabia,\"Middle East, North Africa, Afghanistan & Pakistan\",High income,64482,2023,78.732,2023,4.8,2023,2.28,2023,84.296,2023,3475.1,2023,122.16,2022,73.749,2022,4.4809,2023,34.278,2023,83.024,2023,19.868,2023,11.114,2023,4.008,2023,1.5737,2023,2.7411,2023,23.057,2023,100,2023,0.1,2021,1.2897,2023,18.854,2023,55.797,2023,1.8713,2023,0.025632,2023,2.4739,2023,100,2023\nSDN,Sudan,Sub-Saharan Africa,Low income,2181.1,2023,66.331,2023,44,2023,4.323,2023,34.796,2023,28.262,2023,43.538,2019,,,,,14.452,2022,61.649,2022,,,66.071,2023,7.53,2022,39.665,2022,39.775,2022,13.981,2022,66,2023,61,2021,11.953,2023,0.4337,2023,2.4737,2023,1.374,2023,1.9999,2023,138.81,2022,,\nSEN,Senegal,Sub-Saharan Africa,Lower middle income,4304.8,2023,68.683,2023,30,2023,3.818,2023,54.699,2023,205.61,2023,44.067,2023,16.071,2023,6.1628,2023,37.767,2023,65.882,2023,46.061,2023,60.242,2023,2.784,2023,63.551,2023,31.464,2023,22.253,2023,74.2,2023,35.4,2021,45.086,2023,0.75879,2023,71.594,2023,15.604,2023,10.643,2023,5.9395,2023,59.187,2023\nSGP,Singapore,East Asia & Pacific,High income,130300,2023,83.098,2023,2.1,2023,0.97,2023,100,2023,6551.3,2023,103.08,2023,97.289,2023,2.1038,2023,63.299,2023,75.077,2023,29.126,2023,2.16,2023,3.444,2023,9.0684,2023,0.07958,2023,13.843,2023,100,2023,1.1,2021,21.835,2023,9.4803,2023,323.7,2023,24.607,2023,,,4.8337,2023,94.285,2023\nSLB,Solomon Islands,East Asia & Pacific,Lower middle income,2339.9,2023,70.528,2023,16.9,2023,3.557,2023,30.009,2023,153.39,2023,,,,,8.2935,2023,82.327,2023,86.168,2023,8,2023,50.372,2023,1.443,2023,68.949,2023,43.038,2023,7.7629,2023,81.3,2023,50.1,2022,89.868,2023,0.37475,2023,101.13,2023,5.2383,2023,5.6139,2023,5.8859,2023,28.672,2023\nSLE,Sierra Leone,Sub-Saharan Africa,Low income,3034.9,2023,61.786,2023,56.3,2023,3.791,2023,44.809,2023,158.91,2023,86.908,2023,,,2.6246,2023,51.774,2023,55.525,2023,28.188,2023,93.592,2023,3.092,2023,86.498,2023,45.556,2023,11.21,2023,35.5,2023,71.6,2022,34.299,2023,0.1667,2023,55.287,2023,2.2742,2023,4.5668,2023,47.643,2023,23.714,2023\nSLV,El Salvador,Latin America & Caribbean,Upper middle income,11404,2023,72.099,2023,9.2,2023,1.775,2023,74.608,2023,1175.5,2023,65.571,2023,32.38,2023,3.1873,2023,48.521,2023,76.751,2023,27.381,2023,54.23,2023,2.992,2023,31.51,2023,14.23,2023,23.302,2023,98.3,2023,21.9,2021,32.972,2023,1.4639,2023,79.812,2023,2.3187,2023,24.689,2023,4.0455,2023,62.62,2023\nSMR,San Marino,Europe & Central Asia,High income,70952,2023,85.706,2023,1.3,2023,1.149,2023,97.132,2023,5231.1,2023,60.794,2023,51.136,2023,2.8975,2022,,,,,33.333,2023,1.158,2023,,,,,,,,,100,2023,,,16.34,2023,,,340.98,2023,-0.89347,2023,1.0995,2023,5.9319,2023,97.336,2023\nSOM,\"Somalia, Fed. Rep.\",Sub-Saharan Africa,Low income,1401.6,2023,58.816,2023,67.3,2023,6.132,2023,54.071,2023,52.065,2023,3.3479,2023,,,0.000008,2023,20.707,2023,47.353,2023,19.708,2023,117.1,2023,18.96,2023,46.09,2023,30.526,2023,17.695,2023,50.3,2023,95.4,2022,7.9409,2023,0.046278,2023,103.12,2023,6.1736,2023,,,,,26.12,2023\nSRB,Serbia,Europe & Central Asia,Upper middle income,25735,2023,76.141,2023,4.5,2023,1.62,2023,62.143,2023,2302.6,2023,91.954,2022,73.206,2023,3.4038,2023,51.414,2023,65.628,2023,34.8,2023,13.669,2023,8.268,2023,24.049,2023,18.454,2023,27.623,2023,100,2023,27.2,2021,38.77,2023,,,114.49,2023,6.07,2023,7.0961,2023,12.372,2023,85.357,2023\nSSD,South Sudan,Sub-Saharan Africa,Low income,,,57.617,2023,71.9,2023,3.864,2023,21.074,2023,158.06,2023,,,,,,,70.393,2023,76.638,2023,32.364,2023,97.132,2023,12.374,2023,80.263,2023,63.761,2023,1.672,2023,5.4,2023,32.4,2021,11.326,2023,,,,,,,,,2.3828,2023,6.671,2019\nSTP,Sao Tome and Principe,Sub-Saharan Africa,Lower middle income,5541.3,2023,69.718,2023,9.5,2023,3.644,2023,68.604,2023,355.03,2023,,,,,5.0289,2023,22.874,2023,24.031,2023,14.545,2023,86.195,2023,9.032,2023,35.135,2023,12.481,2023,22.589,2023,81.3,2023,42.5,2022,57.531,2023,0.63065,2023,46.975,2023,1.7739,2023,2.8793,2023,21.259,2023,58.701,2023\nSUR,Suriname,Latin America & Caribbean,Upper middle income,19021,2023,73.631,2023,15.2,2023,2.249,2023,65.756,2023,1142.7,2023,76.111,2023,4.9379,2023,2.8662,2023,44.348,2023,62.939,2023,29.412,2023,48.032,2023,7.699,2023,18.854,2023,7.2091,2023,26.149,2023,99.6,2023,14.5,2021,91.651,2023,3.9689,2023,,,13.944,2023,4.23,2023,51.587,2023,87.4,2023\nSVK,Slovak Republic,Europe & Central Asia,High income,39502,2023,78.12,2023,5.2,2023,1.49,2023,53.191,2023,3230.2,2023,92.644,2023,53.418,2023,4.6569,2022,55.698,2023,67.015,2023,22,2023,24.59,2023,5.843,2023,12.402,2023,3.1235,2023,34.683,2023,100,2023,17.9,2021,40.282,2023,5.7398,2023,181.39,2023,0.39386,2023,2.0429,2023,10.532,2023,87.213,2023\nSVN,Slovenia,Europe & Central Asia,High income,47986,2023,81.929,2023,1.9,2023,1.51,2023,55.538,2023,4948.6,2023,107.63,2023,80.081,2023,5.2806,2022,52.986,2023,63.123,2023,37.778,2023,3.496,2023,3.652,2023,10.965,2023,4.0242,2023,32.115,2023,100,2023,23.4,2021,61.768,2023,5.9509,2023,160.16,2023,2.0903,2023,1.3349,2023,7.4454,2023,90.378,2023\nSWE,Sweden,Europe & Central Asia,High income,62123,2023,83.31,2023,2,2023,1.45,2023,88.631,2023,7512.1,2023,134.24,2023,81.4,2023,7.3191,2022,61.685,2023,68.16,2023,46.418,2023,1.792,2023,7.611,2023,7.0371,2023,1.7688,2023,17.282,2023,100,2023,57.9,2021,68.588,2023,3.4801,2023,107.62,2023,3.2251,2023,0.67026,2023,8.5468,2023,95.703,2023\nSWZ,Eswatini,Sub-Saharan Africa,Lower middle income,10182,2023,64.123,2023,44.7,2023,2.753,2023,25.808,2023,922.03,2023,,,,,5.0043,2023,48.24,2023,54.389,2023,17.143,2023,68.726,2023,34.61,2023,28.741,2023,15.246,2023,26.097,2023,86.4,2023,64.7,2022,25.353,2023,0.87639,2023,99.725,2023,0.60877,2023,1.73,2023,2.598,2019,61.333,2023\nSXM,Sint Maarten (Dutch part),Latin America & Caribbean,High income,46571,2023,76.371,2023,,,1.447,2023,100,2023,,,,,7.6528,2023,3.9236,2023,,,,,,,17.156,2023,,,,,,,,,100,2023,0,2022,8.8235,2023,,,,,2.6841,2023,2.8474,2023,,,,\nSYC,Seychelles,Sub-Saharan Africa,High income,28714,2023,75.42,2023,13.1,2023,2.18,2023,45.097,2023,1401.7,2023,74.251,2023,14.034,2023,4.4541,2023,,,,,22.857,2023,54.516,2023,,,,,,,,,100,2023,1.9,2022,58.993,2023,7.0091,2023,183.84,2023,11.038,2023,0.52575,2023,-1.0353,2023,86.001,2023\nSYR,Syrian Arab Republic,\"Middle East, North Africa, Afghanistan & Pakistan\",Low income,4579.4,2022,72.12,2023,18.6,2023,2.712,2023,72.167,2023,122.45,2023,39.467,2023,,,,,12.879,2023,61.9,2023,10.8,2023,38.91,2023,13.27,2023,38.833,2023,16.569,2023,25.753,2023,88.4,2023,1.1,2021,2.874,2023,1.329,2023,35.437,2022,,,,,13.418,2019,,\nTCA,Turks and Caicos Islands,Latin America & Caribbean,High income,31839,2023,78.008,2023,3.1,2023,1.463,2023,93.932,2023,,,109.84,2023,25.254,2023,2.6877,2023,,,,,,,16.189,2023,,,,,,,,,100,2023,0.8,2022,11.094,2023,4.7881,2023,,,1.9931,2023,,,,,,\nTCD,Chad,Sub-Saharan Africa,Low income,2433.5,2023,55.069,2023,58,2023,6.12,2023,26.331,2023,129.91,2023,24.194,2023,4.3967,2020,3.2015,2023,47.817,2023,71.729,2023,25.888,2023,134.74,2023,1.059,2023,90.107,2023,71.928,2023,8.6291,2023,12,2023,70,2022,3.0711,2023,0.15057,2023,46.863,2023,2.4065,2023,,,10.836,2023,12.036,2023\nTGO,Togo,Sub-Saharan Africa,Lower middle income,3215.8,2023,62.74,2023,35.9,2023,4.1924,2023,43.25,2023,185.73,2023,63.419,2023,14.903,2020,4.1428,2023,56.49,2023,59.34,2023,19.78,2023,77.05,2023,1.942,2023,75.711,2023,38.806,2023,18.183,2023,59.2,2023,75.1,2021,22.401,2023,0.3078,2023,59.929,2023,0.82006,2023,8.688,2020,5.4893,2023,37.57,2023\nTHA,Thailand,East Asia & Pacific,Upper middle income,21245,2023,76.412,2023,7.9,2023,1.212,2023,60.934,2023,1066.8,2023,93.336,2023,45.441,2023,2.5212,2023,60.311,2023,75.858,2023,18.838,2023,26.145,2023,0.733,2023,49.72,2023,30.22,2023,21.924,2023,100,2023,19,2021,38.998,2023,3.8358,2023,128.79,2023,1.9975,2023,1.8746,2023,1.2291,2023,89.535,2023\nTJK,Tajikistan,Europe & Central Asia,Lower middle income,4472.3,2023,71.79,2023,24,2023,3.072,2023,26.189,2023,364.08,2023,88.402,2023,34.969,2023,5.4368,2023,21.674,2023,55.665,2023,26.984,2023,40.437,2023,7.037,2023,28.529,2023,45.063,2023,16.813,2023,100,2023,34.9,2021,3.0543,2023,0.89707,2023,65.635,2023,1.1481,2023,37.845,2023,3.5845,2023,54.416,2023\nTKM,Turkmenistan,Europe & Central Asia,Upper middle income,17686,2023,70.073,2023,31.3,2023,2.69,2023,47.068,2023,1263.9,2023,102.55,2023,18.808,2023,2.7129,2023,38.228,2023,46.055,2023,25.6,2023,21.227,2023,4.007,2023,28.552,2023,22.264,2023,29.074,2023,100,2023,0.1,2021,4.9582,2023,12.863,2023,34.179,2023,1.5954,2023,,,,,,\nTLS,Timor-Leste,East Asia & Pacific,Lower middle income,4331.1,2023,67.689,2023,35.7,2023,2.707,2023,28.595,2023,461.09,2023,84.741,2020,30.961,2023,5.2405,2023,60.774,2023,72.338,2023,36.923,2023,27.406,2023,1.525,2023,58.801,2023,48.387,2023,3.1015,2023,100,2023,11.4,2022,71.017,2023,0.47996,2023,89.305,2023,5.875,2023,9.2793,2023,8.4204,2023,35.042,2021\nTON,Tonga,East Asia & Pacific,Upper middle income,7031.3,2023,72.895,2023,8,2023,3.129,2023,21.148,2023,512.2,2023,91.861,2023,42.861,2023,5.3102,2022,42.617,2023,60.34,2023,7.1429,2023,24.841,2023,1.652,2023,34.041,2023,24.781,2023,23.038,2023,100,2023,2.3,2022,12.125,2023,1.5469,2023,79.624,2023,0.83334,2023,43.009,2023,6.3511,2023,64.131,2023\nTTO,Trinidad and Tobago,Latin America & Caribbean,High income,31197,2023,73.49,2023,17.5,2023,1.532,2023,53.954,2023,2243.8,2023,92.938,2023,,,3.2336,2023,50.031,2023,68.833,2023,28.571,2023,35.994,2023,3.361,2023,21.149,2023,4.6236,2023,24.8,2023,98.7,2023,0.5,2021,44.247,2023,19.707,2023,,,-5.9849,2023,0.80815,2023,4.6293,2023,81.968,2023\nTUN,Tunisia,\"Middle East, North Africa, Afghanistan & Pakistan\",Lower middle income,12651,2023,76.508,2023,10.5,2023,1.832,2023,70.027,2023,1112.5,2023,,,38.122,2023,6.734,2023,26.781,2023,65.717,2023,16.234,2023,4.315,2023,15.106,2023,18.104,2023,12.848,2023,33.317,2023,100,2023,11.6,2021,4.4547,2023,2.558,2023,112.13,2023,1.4627,2023,5.9581,2023,9.329,2023,68.316,2021\nTUR,Turkiye,Europe & Central Asia,Upper middle income,35069,2023,77.156,2023,9.8,2023,1.51,2023,89.022,2023,1769.2,2023,118.41,2023,105.89,2023,3.0957,2022,35.764,2023,71.106,2023,19.833,2023,12.055,2023,9.388,2023,23.94,2023,14.643,2023,27.593,2023,100,2023,12,2021,29.328,2023,5.2322,2023,65.683,2023,0.93065,2023,0.090165,2023,53.859,2023,85.961,2023\nTUV,Tuvalu,East Asia & Pacific,Upper middle income,5315.2,2023,67.105,2023,17,2023,3.208,2023,64.012,2023,1670.9,2023,93.275,2023,19.351,2023,12.846,2023,,,,,6.25,2023,27.507,2023,,,,,,,,,100,2023,5.2,2022,39.615,2023,0,2023,,,0.32933,2023,5.135,2023,,,,\nTZA,Tanzania,Sub-Saharan Africa,Lower middle income,3620.8,2023,66.995,2023,29.7,2023,4.606,2023,35.475,2023,119.03,2023,28.231,2021,5.1689,2023,3.2585,2023,80.33,2023,87.362,2023,37.405,2023,113.21,2023,1.565,2023,84.044,2023,65.162,2023,8.0445,2023,48.3,2023,78.3,2021,50.156,2023,0.32384,2023,38.212,2023,2.0864,2023,1.5663,2023,3.7992,2023,28.432,2023\nUGA,Uganda,Sub-Saharan Africa,Low income,2791.1,2023,68.252,2023,36.2,2023,4.283,2023,30.606,2023,138.75,2023,,,,,2.561,2022,75.445,2023,84.746,2023,33.813,2023,106.95,2023,2.754,2023,74.827,2023,65.893,2023,7.184,2023,51.5,2023,90.9,2022,12.088,2023,0.16681,2023,33.342,2023,6.1382,2023,3.104,2023,5.3509,2023,9.287,2023\nUKR,Ukraine,Europe & Central Asia,Upper middle income,15917,2023,73.422,2023,7.8,2023,0.977,2023,69.475,2023,1382.2,2021,87.082,2023,82.553,2023,5.1401,2021,47.738,2021,62.831,2021,20.433,2023,11.377,2023,9.834,2021,19.017,2021,14.116,2021,25.219,2021,100,2023,8.9,2021,17.283,2023,3.2252,2023,77.51,2023,2.4688,2023,8.259,2023,12.849,2023,81.581,2023\nURY,Uruguay,Latin America & Caribbean,High income,31101,2023,78.138,2023,6.1,2023,1.409,2023,95.544,2023,3135.3,2023,119.11,2023,79.954,2023,4.7646,2023,56.518,2023,73.371,2023,26.263,2023,26.188,2023,8.355,2023,24.624,2023,8.5664,2023,18.793,2023,100,2023,57.8,2021,11.354,2023,2.4175,2023,52.327,2023,-6.6256,2023,0.16994,2023,5.8691,2023,90.926,2023\nUSA,United States,North America,High income,74352,2023,78.385,2023,5.5,2023,1.6165,2023,80.072,2023,13473,2023,97.473,2022,79.362,2022,5.4204,2021,56.602,2023,67.553,2023,28.966,2023,13.145,2023,3.638,2023,3.7589,2023,1.5696,2023,19.336,2023,100,2023,10.9,2021,33.784,2023,13.714,2023,24.929,2023,1.2574,2023,0.030214,2023,4.1163,2023,93.526,2023\nUZB,Uzbekistan,Europe & Central Asia,Lower middle income,10514,2023,72.388,2023,13.1,2023,3.5,2023,50.996,2023,748.96,2023,97.384,2023,45.759,2023,5.4729,2023,41.24,2023,74.358,2023,33.571,2023,34.081,2023,4.434,2023,33.741,2023,26.128,2023,24.134,2023,100,2023,1,2021,8.6511,2023,3.7201,2023,63.102,2023,2.0054,2023,13.177,2023,9.9566,2023,89.014,2023\nVCT,St. Vincent and the Grenadines,Latin America & Caribbean,Upper middle income,17858,2023,71.23,2023,10.7,2023,1.775,2023,47.717,2023,907.57,2023,125.38,2023,41.498,2022,6.4583,2023,58.568,2023,76.777,2023,18.182,2023,42.3,2023,18.348,2023,22.21,2023,9.6249,2023,21.003,2023,100,2023,5.1,2022,73.419,2023,1.2584,2023,,,6.8861,2023,8.5466,2023,4.5646,2023,75.537,2023\nVEN,\"Venezuela, RB\",Latin America & Caribbean,Lower middle income,,,72.514,2023,21.2,2023,2.079,2023,89.25,2023,112.41,2023,97.23,2023,,,,,36.158,2023,67.349,2023,22.156,2021,73.295,2023,5.407,2023,36.997,2023,9.1809,2023,17.328,2023,100,2023,33.7,2021,53.497,2023,3.4059,2023,28.094,2023,-1.0129,2023,3.4422,2023,,,76.332,2023\nVGB,British Virgin Islands,Latin America & Caribbean,High income,,,77.276,2023,11.7,2023,1.045,2023,55.641,2023,,,70.446,2023,26.649,2023,3.1728,2023,,,,,,,15.27,2023,,,,,,,,,100,2023,1.3,2022,66.026,2023,2.2752,2023,,,,,,,,,,\nVIR,Virgin Islands (U.S.),Latin America & Caribbean,High income,46479,2022,80.52,2023,,,1.98,2023,95.274,2023,,,,,,,,,52.999,2023,56.331,2023,,,31.777,2023,11.358,2023,5.514,2023,1.6733,2023,17.105,2023,100,2023,5.9,2022,58.506,2023,0.001906,2023,205.63,2022,,,,,,,,\nVNM,Viet Nam,East Asia & Pacific,Upper middle income,13535,2023,74.588,2023,12.4,2023,1.913,2023,38.13,2023,689.55,2023,93.412,2022,32.842,2023,2.8874,2022,69.215,2023,78.201,2023,30.261,2023,34.277,2023,1.645,2023,52.341,2023,26.983,2023,33.468,2023,99.8,2023,24.2,2021,47.044,2023,3.8935,2023,165,2023,4.2646,2023,,,3.2529,2023,78.08,2023\nVUT,Vanuatu,East Asia & Pacific,Lower middle income,3782.8,2023,71.477,2023,14.7,2023,3.596,2023,22.265,2023,141.22,2023,134.67,2023,,,7.5814,2023,53.604,2023,63.221,2023,1.9231,2023,66.219,2023,5.011,2023,57.976,2023,44.629,2023,10.569,2023,61.6,2023,25,2022,74.839,2023,0.84798,2023,78.065,2023,1.3235,2023,17.175,2022,11.183,2023,,\nWSM,Samoa,East Asia & Pacific,Upper middle income,7384.7,2023,71.698,2023,12.6,2023,3.829,2023,17.501,2023,474.51,2023,,,14.611,2023,6.1096,2023,31.158,2023,55.907,2023,12.963,2023,43.538,2023,4.92,2023,42.002,2023,29.188,2023,14.181,2023,100,2023,35.9,2022,57.813,2023,1.5383,2023,80.841,2023,0.22929,2023,25.355,2023,7.9216,2023,,\nXKX,Kosovo,Europe & Central Asia,Upper middle income,14240,2023,78.033,2023,8.3,2023,1.545,2023,49.111,2023,,,,,,,,,,,,,,,7.834,2023,,,,,,,,,,,,,,,,,109.95,2023,8.6814,2023,17.509,2023,4.9443,2023,,\nYEM,\"Yemen, Rep.\",\"Middle East, North Africa, Afghanistan & Pakistan\",Low income,,,69.295,2023,34.9,2023,4.59,2023,36.571,2023,168.81,2023,,,,,,,4.752,2023,61.182,2023,0,2023,75.328,2023,16.944,2023,45.422,2023,31.963,2023,11.613,2023,83.6,2023,3.7,2021,1.0398,2023,0.26974,2023,,,,,,,,,17.491,2019\nZAF,South Africa,Sub-Saharan Africa,Upper middle income,13695,2023,66.139,2023,24.3,2023,2.216,2023,63.582,2023,1353.8,2023,104.13,2023,23.494,2023,6.1235,2023,49.052,2023,61.459,2023,45.865,2023,51.56,2023,32.098,2023,10.909,2023,5.4973,2023,20.577,2023,87.7,2023,9.7,2021,18.718,2023,6.7592,2023,65.68,2023,1.0127,2023,0.21062,2023,6.0752,2023,78.337,2023\nZMB,Zambia,Sub-Saharan Africa,Lower middle income,3673.5,2023,66.349,2023,35,2023,4.101,2023,45.029,2023,243.74,2023,,,,,4.0737,2023,56.361,2023,67.759,2023,14.97,2023,115.91,2023,5.861,2023,70.735,2023,55.969,2023,9.9236,2023,51.1,2023,83,2021,60.626,2023,0.54809,2023,78.242,2023,2.3247,2023,0.89089,2023,10.885,2023,16.451,2023\nZWE,Zimbabwe,Sub-Saharan Africa,Lower middle income,5218,2023,62.775,2023,62.2,2023,3.724,2023,39.292,2023,103.11,2023,,,,,0.38477,2023,62.178,2023,74.446,2023,30.682,2023,98.057,2023,9.348,2023,68.433,2023,55.449,2023,11.392,2023,62,2023,82.4,2021,35.859,2023,0.76899,2023,40.291,2023,1.6843,2023,9.203,2023,104.71,2022,38.675,2023\n";
+
+// Indicators: key (column name), World Bank code, theme, name, unit, log by default.
+const VARS = [
+{
+"key": "gdp",
+"code": "NY.GDP.PCAP.PP.KD",
+"theme": "Development and health",
+"name": "GDP per person, PPP",
+"unit": "constant 2021 international $",
+"logDefault": true
+},
+{
+"key": "lifeexp",
+"code": "SP.DYN.LE00.IN",
+"theme": "Development and health",
+"name": "Life expectancy at birth",
+"unit": "years",
+"logDefault": false
+},
+{
+"key": "infmort",
+"code": "SP.DYN.IMRT.IN",
+"theme": "Development and health",
+"name": "Infant mortality",
+"unit": "deaths per 1,000 live births",
+"logDefault": false
+},
+{
+"key": "fertility",
+"code": "SP.DYN.TFRT.IN",
+"theme": "Development and health",
+"name": "Fertility rate",
+"unit": "births per woman",
+"logDefault": false
+},
+{
+"key": "urban",
+"code": "SP.URB.TOTL.IN.ZS",
+"theme": "Development and health",
+"name": "Urban population",
+"unit": "% of population",
+"logDefault": false
+},
+{
+"key": "health",
+"code": "SH.XPD.CHEX.PP.CD",
+"theme": "Development and health",
+"name": "Health spending per person, PPP",
+"unit": "current international $",
+"logDefault": true
+},
+{
+"key": "secenrol",
+"code": "SE.SEC.ENRR",
+"theme": "Education",
+"name": "Secondary school enrolment",
+"unit": "% gross (can exceed 100)",
+"logDefault": false
+},
+{
+"key": "terenrol",
+"code": "SE.TER.ENRR",
+"theme": "Education",
+"name": "Tertiary enrolment",
+"unit": "% gross",
+"logDefault": false
+},
+{
+"key": "eduspend",
+"code": "SE.XPD.TOTL.GD.ZS",
+"theme": "Education",
+"name": "Government spending on education",
+"unit": "% of GDP",
+"logDefault": false
+},
+{
+"key": "lfp_f",
+"code": "SL.TLF.CACT.FE.ZS",
+"theme": "Gender and work",
+"name": "Female labour force participation",
+"unit": "% of women aged 15+",
+"logDefault": false
+},
+{
+"key": "lfp_m",
+"code": "SL.TLF.CACT.MA.ZS",
+"theme": "Gender and work",
+"name": "Male labour force participation",
+"unit": "% of men aged 15+",
+"logDefault": false
+},
+{
+"key": "parl_f",
+"code": "SG.GEN.PARL.ZS",
+"theme": "Gender and work",
+"name": "Women in parliament",
+"unit": "% of seats",
+"logDefault": false
+},
+{
+"key": "adofert",
+"code": "SP.ADO.TFRT",
+"theme": "Gender and work",
+"name": "Adolescent fertility",
+"unit": "births per 1,000 women aged 15-19",
+"logDefault": false
+},
+{
+"key": "unemp",
+"code": "SL.UEM.TOTL.ZS",
+"theme": "Labour market",
+"name": "Unemployment",
+"unit": "% of labour force",
+"logDefault": false
+},
+{
+"key": "vulnemp",
+"code": "SL.EMP.VULN.ZS",
+"theme": "Labour market",
+"name": "Vulnerable employment",
+"unit": "% of employment",
+"logDefault": false
+},
+{
+"key": "agriemp",
+"code": "SL.AGR.EMPL.ZS",
+"theme": "Labour market",
+"name": "Employment in agriculture",
+"unit": "% of employment",
+"logDefault": false
+},
+{
+"key": "indemp",
+"code": "SL.IND.EMPL.ZS",
+"theme": "Labour market",
+"name": "Employment in industry",
+"unit": "% of employment",
+"logDefault": false
+},
+{
+"key": "elec",
+"code": "EG.ELC.ACCS.ZS",
+"theme": "Environment and energy",
+"name": "Access to electricity",
+"unit": "% of population",
+"logDefault": false
+},
+{
+"key": "renew",
+"code": "EG.FEC.RNEW.ZS",
+"theme": "Environment and energy",
+"name": "Renewable energy",
+"unit": "% of final energy use",
+"logDefault": false
+},
+{
+"key": "forest",
+"code": "AG.LND.FRST.ZS",
+"theme": "Environment and energy",
+"name": "Forest area",
+"unit": "% of land area",
+"logDefault": false
+},
+{
+"key": "co2",
+"code": "EN.GHG.CO2.PC.CE.AR5",
+"theme": "Environment and energy",
+"name": "CO2 emissions per person",
+"unit": "tonnes (excluding land use)",
+"logDefault": true
+},
+{
+"key": "trade",
+"code": "NE.TRD.GNFS.ZS",
+"theme": "Trade and money",
+"name": "Trade (exports + imports)",
+"unit": "% of GDP",
+"logDefault": false
+},
+{
+"key": "fdi",
+"code": "BX.KLT.DINV.WD.GD.ZS",
+"theme": "Trade and money",
+"name": "Foreign direct investment, net inflows",
+"unit": "% of GDP",
+"logDefault": false
+},
+{
+"key": "remit",
+"code": "BX.TRF.PWKR.DT.GD.ZS",
+"theme": "Trade and money",
+"name": "Personal remittances received",
+"unit": "% of GDP",
+"logDefault": false
+},
+{
+"key": "inflation",
+"code": "FP.CPI.TOTL.ZG",
+"theme": "Trade and money",
+"name": "Inflation, consumer prices",
+"unit": "% a year",
+"logDefault": false
+},
+{
+"key": "internet",
+"code": "IT.NET.USER.ZS",
+"theme": "Trade and money",
+"name": "Internet users",
+"unit": "% of population",
+"logDefault": false
+}
+];
+const LECTURE = ["gdp", "lifeexp", "infmort", "fertility", "urban"];
+const COLS = ["#E36533", "#2A5A88", "#3C6E2F", "#8B5A9E", "#B8860B", "#1A1A1A"];
+const INCOME = ["Low income", "Lower middle income", "Upper middle income", "High income", "Not classified"];
+const NSTART = 25, SEED = 1;
+
+// ---------------------------------------------------------------- data
+function parseCSV(t) {
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (q) { if (ch === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ",") { row.push(f); f = ""; }
+    else if (ch === "\n") { row.push(f); rows.push(row); row = []; f = ""; }
+    else if (ch !== "\r") f += ch;
+  }
+  if (f !== "" || row.length) { row.push(f); rows.push(row); }
+  const h = rows.shift();
+  return rows.filter(r => r.length === h.length).map(r => Object.fromEntries(h.map((k, j) => [k, r[j]])));
+}
+const DATA = parseCSV(WDI_CSV).map(r => {
+  const o = { iso3: r.iso3, country: r.country, region: r.region, income: r.income || "Not classified" };
+  VARS.forEach(v => { o[v.key] = r[v.key] === "" ? null : +r[v.key]; });
+  return o;
+});
+VARS.forEach(v => {
+  const vals = DATA.map(d => d[v.key]).filter(x => x !== null);
+  v.n = vals.length; v.min = Math.min(...vals);
+  v.canLog = v.min > 0;
+  v.log = v.canLog && v.logDefault;
+});
+const BYKEY = Object.fromEntries(VARS.map(v => [v.key, v]));
+
+// ---------------------------------------------------------------- maths
+function rngFrom(seed) { // mulberry32
+  let a = seed >>> 0;
+  return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function d2(a, b) { let s = 0; for (let j = 0; j < a.length; j++) { const e = a[j] - b[j]; s += e * e; } return s; }
+function centres(X, lab, k) {
+  const p = X[0].length, C = Array.from({ length: k }, () => new Array(p).fill(0)), n = new Array(k).fill(0);
+  X.forEach((x, i) => { n[lab[i]]++; for (let j = 0; j < p; j++) C[lab[i]][j] += x[j]; });
+  C.forEach((c, h) => { for (let j = 0; j < p; j++) c[j] /= n[h] || 1; });
+  return { C, n };
+}
+function totW(X, lab, C) { let s = 0; X.forEach((x, i) => { s += d2(x, C[lab[i]]); }); return s; }
+// One run: Lloyd steps, then single-point moves that lower W (Hartigan's rule), repeated until nothing moves.
+function kmeansOnce(X, k, rng) {
+  const n = X.length, idx = [];
+  while (idx.length < k) { const r = Math.floor(rng() * n); if (!idx.includes(r)) idx.push(r); }
+  let C = idx.map(i => X[i].slice()), lab = new Array(n).fill(0);
+  for (let it = 0; it < 200; it++) {
+    let moved = false;
+    for (let i = 0; i < n; i++) {
+      let best = 0, bd = Infinity;
+      for (let h = 0; h < k; h++) { const dd = d2(X[i], C[h]); if (dd < bd) { bd = dd; best = h; } }
+      if (best !== lab[i] || it === 0) { if (best !== lab[i]) moved = true; lab[i] = best; }
+    }
+    const r = centres(X, lab, k);
+    if (r.n.some(m => m === 0)) return null; // an empty cluster: discard this start
+    C = r.C; if (!moved && it > 0) break;
+  }
+  let { n: cnt } = centres(X, lab, k);
+  for (let pass = 0; pass < 100; pass++) {
+    let moved = false;
+    for (let i = 0; i < n; i++) {
+      const a = lab[i]; if (cnt[a] <= 1) continue;
+      const out = cnt[a] / (cnt[a] - 1) * d2(X[i], C[a]);
+      let best = -1, bin = out;
+      for (let h = 0; h < k; h++) { if (h === a) continue; const v = cnt[h] / (cnt[h] + 1) * d2(X[i], C[h]); if (v < bin - 1e-12) { bin = v; best = h; } }
+      if (best >= 0) {
+        const p = X[i].length;
+        for (let j = 0; j < p; j++) {
+          C[a][j] = (C[a][j] * cnt[a] - X[i][j]) / (cnt[a] - 1);
+          C[best][j] = (C[best][j] * cnt[best] + X[i][j]) / (cnt[best] + 1);
+        }
+        cnt[a]--; cnt[best]++; lab[i] = best; moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  const r = centres(X, lab, k);
+  return { lab, C: r.C, n: r.n, W: totW(X, lab, r.C) };
+}
+function kmeans(X, k) {
+  const rng = rngFrom(SEED + 1000 * k); let best = null;
+  if (k === 1) { const r = centres(X, new Array(X.length).fill(0), 1); return { lab: new Array(X.length).fill(0), C: r.C, n: r.n, W: totW(X, new Array(X.length).fill(0), r.C) }; }
+  for (let s = 0; s < NSTART; s++) { const r = kmeansOnce(X, k, rng); if (r && (!best || r.W < best.W - 1e-9)) best = r; }
+  return best;
+}
+// Symmetric eigen decomposition (Jacobi), for principal components.
+function eigSym(A) {
+  const p = A.length, a = A.map(r => r.slice()), V = A.map((r, i) => r.map((_, j) => i === j ? 1 : 0));
+  for (let sweep = 0; sweep < 100; sweep++) {
+    let off = 0; for (let i = 0; i < p; i++) for (let j = i + 1; j < p; j++) off += a[i][j] * a[i][j];
+    if (off < 1e-20) break;
+    for (let i = 0; i < p; i++) for (let j = i + 1; j < p; j++) {
+      if (Math.abs(a[i][j]) < 1e-15) continue;
+      const th = (a[j][j] - a[i][i]) / (2 * a[i][j]);
+      const t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let r = 0; r < p; r++) { const x = a[r][i], y = a[r][j]; a[r][i] = c * x - s * y; a[r][j] = s * x + c * y; }
+      for (let r = 0; r < p; r++) { const x = a[i][r], y = a[j][r]; a[i][r] = c * x - s * y; a[j][r] = s * x + c * y; }
+      for (let r = 0; r < p; r++) { const x = V[r][i], y = V[r][j]; V[r][i] = c * x - s * y; V[r][j] = s * x + c * y; }
+    }
+  }
+  const ord = a.map((r, i) => [r[i], i]).sort((u, v) => v[0] - u[0]);
+  return { values: ord.map(o => o[0]), vectors: ord.map(o => V.map(r => r[o[1]])) };
+}
+function pca(Z) {
+  const n = Z.length, p = Z[0].length, R = Array.from({ length: p }, () => new Array(p).fill(0));
+  Z.forEach(z => { for (let i = 0; i < p; i++) for (let j = 0; j < p; j++) R[i][j] += z[i] * z[j] / (n - 1); });
+  const e = eigSym(R);
+  e.vectors = e.vectors.map(v => { const s = v.reduce((t, x) => t + x, 0) < 0 ? -1 : 1; return v.map(x => x * s); });
+  const tot = e.values.reduce((t, x) => t + x, 0);
+  return { share: e.values.map(x => x / tot), load: e.vectors, scores: Z.map(z => e.vectors.slice(0, 2).map(v => v.reduce((t, w, j) => t + w * z[j], 0))) };
+}
+function median(a) { const s = a.slice().sort((x, y) => x - y), m = s.length; return m % 2 ? s[(m - 1) / 2] : (s[m / 2 - 1] + s[m / 2]) / 2; }
+function permutations(k) { if (k === 1) return [[0]]; const out = []; permutations(k - 1).forEach(p => { for (let i = 0; i < k; i++) out.push([...p.slice(0, i), k - 1, ...p.slice(i)]); }); return out; }
+function matchCount(a, b, k) { // largest number of economies in the same cluster over all relabellings of b
+  const T = Array.from({ length: k }, () => new Array(k).fill(0)); a.forEach((x, i) => T[x][b[i]]++);
+  let best = 0; permutations(k).forEach(pm => { let s = 0; for (let h = 0; h < k; h++) s += T[h][pm[h]]; if (s > best) best = s; });
+  return best;
+}
+
+// ---------------------------------------------------------------- formatting
+const nf = (x, d) => x.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
+function fmt(x) { const a = Math.abs(x); return a >= 1000 ? nf(x, 0) : a >= 100 ? nf(x, 0) : a >= 10 ? nf(x, 1) : nf(x, 2); }
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+// ---------------------------------------------------------------- controls
+let K = 3, chosen = new Set(LECTURE), R = null, view = "vars", by = "income", hlName = "";
+function buildControls() {
+  const themes = [...new Set(VARS.map(v => v.theme))], box = document.getElementById("themes");
+  box.innerHTML = themes.map(t => '<div class="theme"><h4>' + t + "</h4>" + VARS.filter(v => v.theme === t).map(v =>
+    '<div class="var" id="row_' + v.key + '"><input type="checkbox" id="cb_' + v.key + '" data-k="' + v.key + '">' +
+    '<label for="cb_' + v.key + '">' + v.name + '<span class="unit">' + v.unit + "</span></label>" +
+    '<span class="n' + (v.n < 120 ? " low" : "") + '" title="economies with data">' + v.n + (v.n < 120 ? " (few)" : "") + "</span>" +
+    (v.canLog ? '<label class="logsw"><input type="checkbox" id="lg_' + v.key + '" data-k="' + v.key + '"' + (v.log ? " checked" : "") + "> log scale</label>" : "") +
+    "</div>").join("") + "</div>").join("");
+  box.addEventListener("change", e => {
+    const k = e.target.dataset.k; if (!k) return;
+    if (e.target.id.startsWith("cb_")) { if (e.target.checked) chosen.add(k); else chosen.delete(k); }
+    else BYKEY[k].log = e.target.checked;
+    syncControls();
+  });
+  const kp = document.getElementById("kpills");
+  for (let k = 2; k <= 6; k++) kp.insertAdjacentHTML("beforeend", '<button class="pill" type="button" data-kk="' + k + '">' + k + "</button>");
+  kp.addEventListener("click", e => { const k = e.target.dataset.kk; if (k) { K = +k; syncControls(); } });
+  document.getElementById("lecture").onclick = () => { chosen = new Set(LECTURE); K = 3; VARS.forEach(v => v.log = v.canLog && v.logDefault); syncControls(); };
+  document.getElementById("clear").onclick = () => { chosen = new Set(); syncControls(); };
+  document.getElementById("run").onclick = run;
+  document.getElementById("vwVars").onclick = () => { view = "vars"; drawScatter(); };
+  document.getElementById("vwPC").onclick = () => { view = "pc"; drawScatter(); };
+  document.getElementById("xsel").onchange = drawScatter; document.getElementById("ysel").onchange = drawScatter;
+  document.getElementById("byInc").onclick = () => { by = "income"; drawXtab(); };
+  document.getElementById("byReg").onclick = () => { by = "region"; drawXtab(); };
+  document.getElementById("search").addEventListener("input", e => { hlName = e.target.value.trim(); drawMembers(); drawScatter(); });
+  document.getElementById("copy").onclick = copyCode;
+  try { const p = localStorage.getItem("ecn7020-cluster-pred"); if (p) document.getElementById("pred").value = p; } catch (e) {}
+  document.getElementById("pred").addEventListener("input", e => { try { localStorage.setItem("ecn7020-cluster-pred", e.target.value); } catch (er) {} });
+  syncControls();
+}
+function keysChosen() { return VARS.filter(v => chosen.has(v.key)).map(v => v.key); }
+function syncControls() {
+  VARS.forEach(v => {
+    document.getElementById("cb_" + v.key).checked = chosen.has(v.key);
+    document.getElementById("row_" + v.key).classList.toggle("on", chosen.has(v.key));
+    const lg = document.getElementById("lg_" + v.key); if (lg) lg.checked = v.log;
+  });
+  document.querySelectorAll("#kpills .pill").forEach(b => b.setAttribute("aria-pressed", +b.dataset.kk === K ? "true" : "false"));
+  const ks = keysChosen(), m = ks.length, run = document.getElementById("run");
+  const okN = m >= 2 && m <= 6;
+  document.getElementById("chosen").innerHTML = m + " chosen" + (m < 2 ? ' · <span class="warn">choose at least 2</span>' : m > 6 ? ' · <span class="warn">choose at most 6</span>' : "");
+  const n = m ? DATA.filter(d => ks.every(k => d[k] !== null)).length : 0;
+  document.getElementById("avail").innerHTML = m ? "With these variables, <b>" + n + "</b> of " + DATA.length + " economies have data on all of them; the other " + (DATA.length - n) + " are left out." : "Choose variables in Step 1.";
+  run.disabled = !okN || n < 3 * K;
+  document.getElementById("runmsg").textContent = !okN ? "Choose 2 to 6 variables." : n < 3 * K ? "Too few economies with data on all of these variables." : "";
+}
+
+// ---------------------------------------------------------------- run
+function run() {
+  const ks = keysChosen(), V = ks.map(k => BYKEY[k]);
+  const rows = DATA.filter(d => ks.every(k => d[k] !== null));
+  const Xraw = rows.map(d => V.map(v => v.log ? Math.log(d[v.key]) : d[v.key]));
+  const p = V.length, n = rows.length;
+  const mean = V.map((_, j) => Xraw.reduce((s, x) => s + x[j], 0) / n);
+  const sd = V.map((_, j) => Math.sqrt(Xraw.reduce((s, x) => s + (x[j] - mean[j]) ** 2, 0) / (n - 1)));
+  const Z = Xraw.map(x => x.map((v, j) => (v - mean[j]) / sd[j]));
+  const km = kmeans(Z, K);
+  // Number the clusters by their median on the first chosen variable, lowest first.
+  const med0 = Array.from({ length: K }, (_, h) => median(rows.filter((_, i) => km.lab[i] === h).map(d => d[V[0].key])));
+  const order = med0.map((m, h) => [m, h]).sort((a, b) => a[0] - b[0]).map(o => o[1]);
+  const relab = new Array(K); order.forEach((h, newh) => relab[h] = newh);
+  const lab = km.lab.map(h => relab[h]);
+  const elbow = []; for (let k = 1; k <= 8; k++) elbow.push(kmeans(Z, k).W);
+  const stab = p >= 2 ? V.map((v, j) => {
+    const Zj = Z.map(z => z.filter((_, jj) => jj !== j));
+    const r = kmeans(Zj, K); return { v, same: matchCount(lab, r.lab, K) };
+  }) : [];
+  R = { V, rows, lab, W: km.W, pc: pca(Z), elbow, stab, n, p };
+  // the elbow at the chosen k should be the W of the run shown
+  R.elbow[K - 1] = Math.min(R.elbow[K - 1], km.W);
+  document.getElementById("results").hidden = false;
+  const pred = document.getElementById("pred").value.trim();
+  document.getElementById("echo").innerHTML = pred ? '<div class="lbl">Your prediction</div><div class="echo">' + esc(pred) + '</div><p class="small" style="margin:8px 0 12px">Use the search box to check where the economies you named ended up.</p>' : "";
+  document.getElementById("ressum").innerHTML = "<b>" + n + "</b> economies with data on all " + p + " variables (" + (DATA.length - n) + " left out), <i>k</i> = " + K + ", lowest <i>W</i> over 25 random starts = <b>" + nf(km.W, 1) + "</b>. Clusters are numbered by their median " + V[0].name + ", lowest first.";
+  document.getElementById("names").innerHTML = rows.map(d => '<option value="' + esc(d.country) + '">').join("");
+  const xs = document.getElementById("xsel"), ys = document.getElementById("ysel");
+  xs.innerHTML = ys.innerHTML = V.map((v, j) => '<option value="' + j + '">' + v.name + "</option>").join("");
+  xs.value = "0"; ys.value = p > 1 ? "1" : "0";
+  drawMembers(); drawMedians(); drawScatter(); drawXtab(); drawElbow(); drawStab(); writeR();
+  document.getElementById("results").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// ---------------------------------------------------------------- output
+function drawMembers() {
+  if (!R) return;
+  const q = hlName.toLowerCase(); let found = [];
+  const sizes = Array.from({ length: K }, (_, h) => R.lab.filter(x => x === h).length);
+  document.getElementById("sizes").innerHTML = '<table class="ctab"><tr><th>Cluster</th>' + sizes.map((_, h) => '<th><span class="chip" style="background:' + COLS[h] + '"></span>' + (h + 1) + "</th>").join("") + "<th>Total</th></tr><tr><td>Economies</td>" + sizes.map(s => "<td>" + s + "</td>").join("") + "<td>" + R.n + "</td></tr></table>";
+  document.getElementById("members").innerHTML = sizes.map((s, h) => {
+    const names = R.rows.filter((_, i) => R.lab[i] === h).map(d => d.country).sort((a, b) => a.localeCompare(b));
+    const html = names.map(nm => { const hit = q.length >= 2 && nm.toLowerCase().includes(q); if (hit) found.push(nm + ": cluster " + (h + 1)); return hit ? "<mark>" + esc(nm) + "</mark>" : esc(nm); }).join(", ");
+    return '<div class="mcard" style="border-top-color:' + COLS[h] + '"><h4><span class="chip" style="background:' + COLS[h] + '"></span>Cluster ' + (h + 1) + " · " + s + " economies</h4>" + html + "</div>";
+  }).join("");
+  const left = q.length >= 2 ? DATA.filter(d => d.country.toLowerCase().includes(q) && !R.rows.includes(d)).map(d => d.country + ": left out (missing data)") : [];
+  found = found.concat(left);
+  document.getElementById("found").textContent = q.length < 2 ? "" : found.length ? found.slice(0, 4).join(" · ") + (found.length > 4 ? " · …" : "") : "not found";
+}
+function drawMedians() {
+  let h = '<table class="ctab"><tr><th>Cluster</th><th>Economies</th>' + R.V.map(v => "<th>" + v.name + '<br><span style="font-weight:400;font-size:12px">' + v.unit + "</span></th>").join("") + "</tr>";
+  for (let c = 0; c < K; c++) {
+    const rs = R.rows.filter((_, i) => R.lab[i] === c);
+    h += '<tr><td><span class="chip" style="background:' + COLS[c] + '"></span>Cluster ' + (c + 1) + "</td><td>" + rs.length + "</td>" + R.V.map(v => "<td>" + fmt(median(rs.map(d => d[v.key]))) + "</td>").join("") + "</tr>";
+  }
+  h += '<tr class="tot"><td>All economies</td><td>' + R.n + "</td>" + R.V.map(v => "<td>" + fmt(median(R.rows.map(d => d[v.key]))) + "</td>").join("") + "</tr></table>";
+  document.getElementById("medians").innerHTML = h;
+}
+function niceTicks(lo, hi, m) {
+  const span = hi - lo, step0 = span / m, mag = Math.pow(10, Math.floor(Math.log10(step0))), f = step0 / mag;
+  const step = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag, out = [];
+  for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) out.push(+t.toPrecision(12));
+  return out;
+}
+function logTicks(lo, hi) { // lo, hi in natural logs; ticks at 1, 2, 5 × 10^m
+  const out = []; for (let e = Math.floor(lo / Math.LN10) - 1; e <= Math.ceil(hi / Math.LN10) + 1; e++) [1, 2, 5].forEach(m => { const v = m * Math.pow(10, e), l = Math.log(v); if (l >= lo - 1e-9 && l <= hi + 1e-9) out.push([l, v]); });
+  return out.length > 7 ? out.filter(t => /^1/.test(String(t[1]))) : out;
+}
+function tickLabel(v) { return Math.abs(v) >= 1000 ? nf(v, 0) : +v.toPrecision(6) + ""; }
+function drawScatter() {
+  if (!R) return;
+  document.getElementById("vwVars").setAttribute("aria-pressed", view === "vars");
+  document.getElementById("vwPC").setAttribute("aria-pressed", view === "pc");
+  document.getElementById("axisPick").style.display = view === "vars" ? "" : "none";
+  const nar = document.getElementById("scatter").clientWidth < 560, W = nar ? 400 : 680, H = nar ? 400 : 440, L = nar ? 52 : 70, Rm = 12, T = 16, B = 58;
+  let xs, ys, xl, yl, xlog = false, ylog = false;
+  if (view === "pc") {
+    xs = R.pc.scores.map(s => s[0]); ys = R.pc.scores.map(s => s[1]);
+    xl = "Principal component 1 (" + nf(100 * R.pc.share[0], 1) + "% of the variation)";
+    yl = "Principal component 2 (" + nf(100 * (R.pc.share[1] || 0), 1) + "% of the variation)";
+  } else {
+    const jx = +document.getElementById("xsel").value, jy = +document.getElementById("ysel").value, vx = R.V[jx], vy = R.V[jy];
+    xlog = vx.log; ylog = vy.log;
+    xs = R.rows.map(d => xlog ? Math.log(d[vx.key]) : d[vx.key]); ys = R.rows.map(d => ylog ? Math.log(d[vy.key]) : d[vy.key]);
+    xl = vx.name + " (" + vx.unit + (xlog ? ", log scale" : "") + ")"; yl = vy.name + " (" + vy.unit + (ylog ? ", log scale" : "") + ")";
+  }
+  const pad = (a) => { const lo = Math.min(...a), hi = Math.max(...a), d = (hi - lo) || 1; return [lo - 0.04 * d, hi + 0.04 * d]; };
+  const [x0, x1] = pad(xs), [y0, y1] = pad(ys);
+  const X = v => L + (v - x0) / (x1 - x0) * (W - L - Rm), Y = v => H - B - (v - y0) / (y1 - y0) * (H - T - B);
+  let s = '<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Scatter plot of the economies coloured by cluster">';
+  if (nar) { xl = xl.replace(/ \((?:constant|current)[^,)]*/, " ("); xl = xl.replace(" ()", "").replace("(, ", "("); yl = yl.replace(/ \((?:constant|current)[^,)]*/, " (").replace(" ()", "").replace("(, ", "("); }
+  const xt = xlog ? logTicks(x0, x1) : niceTicks(x0, x1, 6).map(t => [t, t]);
+  const yt = ylog ? logTicks(y0, y1) : niceTicks(y0, y1, 6).map(t => [t, t]);
+  xt.forEach(([p, v]) => { s += '<line x1="' + X(p) + '" x2="' + X(p) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#E6E6E6"/><text x="' + X(p) + '" y="' + (H - B + 18) + '" font-size="12" text-anchor="middle" fill="#555">' + tickLabel(v) + "</text>"; });
+  yt.forEach(([p, v]) => { s += '<line x1="' + L + '" x2="' + (W - Rm) + '" y1="' + Y(p) + '" y2="' + Y(p) + '" stroke="#E6E6E6"/><text x="' + (L - 6) + '" y="' + (Y(p) + 4) + '" font-size="12" text-anchor="end" fill="#555">' + tickLabel(v) + "</text>"; });
+  s += '<line x1="' + L + '" x2="' + (W - Rm) + '" y1="' + (H - B) + '" y2="' + (H - B) + '" stroke="#1A1A1A"/><line x1="' + L + '" x2="' + L + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#1A1A1A"/>';
+  s += '<text x="' + ((L + W - Rm) / 2) + '" y="' + (H - 14) + '" font-size="13" text-anchor="middle" fill="#1A1A1A">' + esc(xl) + "</text>";
+  s += '<text transform="translate(16,' + ((T + H - B) / 2) + ') rotate(-90)" font-size="13" text-anchor="middle" fill="#1A1A1A">' + esc(yl) + "</text>";
+  const q = hlName.toLowerCase(), hl = [];
+  R.rows.forEach((d, i) => {
+    const on = q.length >= 2 && d.country.toLowerCase().includes(q); if (on) hl.push(i);
+    s += '<circle class="pt' + (on ? " hl" : "") + '" data-i="' + i + '" cx="' + X(xs[i]).toFixed(1) + '" cy="' + Y(ys[i]).toFixed(1) + '" r="' + (on ? 7 : 5) + '" fill="' + COLS[R.lab[i]] + '" fill-opacity="0.8"><title>' + esc(d.country) + " · cluster " + (R.lab[i] + 1) + "</title></circle>";
+  });
+  hl.slice(0, 6).forEach(i => { s += '<text x="' + (X(xs[i]) + 9) + '" y="' + (Y(ys[i]) - 8) + '" font-size="13" font-weight="700" fill="#1A1A1A">' + esc(R.rows[i].country) + "</text>"; });
+  s += "</svg>";
+  const box = document.getElementById("scatter"); box.innerHTML = s;
+  const show = e => { const i = e.target.dataset && e.target.dataset.i; if (i === undefined) return; const d = R.rows[+i]; document.getElementById("tip").innerHTML = '<span class="chip" style="background:' + COLS[R.lab[+i]] + '"></span><b>' + esc(d.country) + "</b> · cluster " + (R.lab[+i] + 1) + " · " + esc(d.income) + " · " + esc(d.region); };
+  box.querySelector("svg").addEventListener("mouseover", show); box.querySelector("svg").addEventListener("click", show);
+  document.getElementById("legend").innerHTML = Array.from({ length: K }, (_, h) => '<span><span class="chip" style="background:' + COLS[h] + '"></span>Cluster ' + (h + 1) + "</span>").join("");
+  if (view === "pc") {
+    const pc = R.pc;
+    document.getElementById("pcinfo").innerHTML = '<div class="lbl">The two components</div><p class="small" style="margin-bottom:8px">Each component is a weighted sum of the z-scores. The weights (loadings) are below; the signs can be reversed without changing anything (R may show the opposite signs). Share of the variation of each component: ' + pc.share.map((x, j) => "PC" + (j + 1) + " " + nf(100 * x, 1) + "%").join(", ") + ".</p>" +
+      '<div class="tablewrap"><table class="ctab"><tr><th>Variable</th><th>Weight in PC1</th><th>Weight in PC2</th></tr>' + R.V.map((v, j) => "<tr><td>" + v.name + (v.log ? " (log)" : "") + "</td><td>" + nf(pc.load[0][j], 2) + "</td><td>" + (pc.load[1] ? nf(pc.load[1][j], 2) : "") + "</td></tr>").join("") + "</table></div>";
+  } else document.getElementById("pcinfo").innerHTML = "";
+}
+function drawXtab() {
+  if (!R) return;
+  document.getElementById("byInc").setAttribute("aria-pressed", by === "income");
+  document.getElementById("byReg").setAttribute("aria-pressed", by === "region");
+  let cats = by === "income" ? INCOME : [...new Set(DATA.map(d => d.region))].sort();
+  cats = cats.filter(c => R.rows.some(d => d[by] === c));
+  const short = c => c.replace(" income", "");
+  let h = '<table class="ctab"><tr><th>Cluster</th>' + cats.map(c => "<th>" + esc(by === "income" ? short(c) : c) + "</th>").join("") + "<th>Total</th></tr>";
+  for (let c = 0; c < K; c++) {
+    const rs = R.rows.filter((_, i) => R.lab[i] === c);
+    h += '<tr><td><span class="chip" style="background:' + COLS[c] + '"></span>Cluster ' + (c + 1) + "</td>" + cats.map(g => { const m = rs.filter(d => d[by] === g).length, sh = m / rs.length; return '<td style="background:rgba(42,90,136,' + (0.75 * sh).toFixed(2) + ");" + (sh > 0.5 ? "color:#fff;font-weight:700" : "") + '">' + m + "</td>"; }).join("") + "<td>" + rs.length + "</td></tr>";
+  }
+  h += '<tr class="tot"><td>Total</td>' + cats.map(g => "<td>" + R.rows.filter(d => d[by] === g).length + "</td>").join("") + "<td>" + R.n + "</td></tr></table>";
+  document.getElementById("xtab").innerHTML = h;
+}
+function drawElbow() {
+  const nar = document.getElementById("elbow").clientWidth < 560, W = nar ? 400 : 680, H = nar ? 300 : 320, L = nar ? 56 : 70, Rm = 20, T = 16, B = 52, e = R.elbow, ymax = e[0] * 1.05;
+  const X = k => L + (k - 1) / 7 * (W - L - Rm), Y = v => H - B - v / ymax * (H - T - B);
+  let s = '<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="W against the number of clusters">';
+  niceTicks(0, ymax, 5).forEach(t => { s += '<line x1="' + L + '" x2="' + (W - Rm) + '" y1="' + Y(t) + '" y2="' + Y(t) + '" stroke="#E6E6E6"/><text x="' + (L - 6) + '" y="' + (Y(t) + 4) + '" font-size="12" text-anchor="end" fill="#555">' + tickLabel(t) + "</text>"; });
+  for (let k = 1; k <= 8; k++) s += '<text x="' + X(k) + '" y="' + (H - B + 18) + '" font-size="12" text-anchor="middle" fill="#555">' + k + "</text>";
+  s += '<line x1="' + L + '" x2="' + (W - Rm) + '" y1="' + (H - B) + '" y2="' + (H - B) + '" stroke="#1A1A1A"/>';
+  s += '<polyline fill="none" stroke="#2A5A88" stroke-width="3" points="' + e.map((v, i) => X(i + 1) + "," + Y(v)).join(" ") + '"/>';
+  e.forEach((v, i) => { s += '<circle cx="' + X(i + 1) + '" cy="' + Y(v) + '" r="' + (i + 1 === K ? 9 : 5) + '" fill="' + (i + 1 === K ? "#E36533" : "#2A5A88") + '"><title>k = ' + (i + 1) + ": W = " + nf(v, 1) + "</title></circle>"; });
+  s += '<text x="' + (X(K) + 12) + '" y="' + (Y(e[K - 1]) - 12) + '" font-size="14" font-weight="700" fill="#E36533">your k = ' + K + "</text>";
+  s += '<text x="' + ((L + W - Rm) / 2) + '" y="' + (H - 12) + '" font-size="13" text-anchor="middle">Number of clusters, k</text>';
+  s += '<text transform="translate(16,' + ((T + H - B) / 2) + ') rotate(-90)" font-size="13" text-anchor="middle">Within-cluster sum of squares, W</text></svg>';
+  document.getElementById("elbow").innerHTML = s;
+  document.getElementById("elbowtxt").innerHTML = "<i>W</i> for <i>k</i> = 1 to 8: " + e.map(v => nf(v, 1)).join(", ") + ". With <i>k</i> = 1, <i>W</i> = (<i>n</i> − 1) × <i>p</i> = (" + R.n + " − 1) × " + R.p + " = " + nf((R.n - 1) * R.p, 0) + ", because each z-score has variance 1.";
+}
+function drawStab() {
+  let h = '<table class="ctab"><tr><th>Variable left out</th><th>Economies in the same cluster</th><th>Share</th></tr>';
+  R.stab.forEach(s => { const sh = s.same / R.n; h += "<tr><td>" + s.v.name + "</td><td>" + s.same + " of " + R.n + '</td><td style="background:' + (sh >= 0.9 ? "#E4F0DE" : sh >= 0.75 ? "#FFF6D6" : "#FBE9E1") + '">' + nf(100 * sh, 0) + "%</td></tr>"; });
+  h += '</table><p class="small" style="margin-top:8px">Green: 90% or more stay together; yellow: 75–89%; orange: under 75%. With only two variables, leaving one out clusters on a single variable.</p>';
+  document.getElementById("stab").innerHTML = h;
+}
+function writeR() {
+  const ks = R.V.map(v => v.key), q = s => '"' + s + '"';
+  const codes = R.V.map(v => "#                 " + v.key + " = " + q(v.code)).join(",\n");
+  let c = "# ECN7020 Week 10: k-means on World Bank data, as run on the cluster explorer page\n";
+  c += 'url <- "https://angelosdecon.github.io/ecn7020/cluster/wdi_cluster.csv"\n';
+  c += "d <- read.csv(url)          # one row per economy; most recent value 2019-2023\n";
+  c += "# Or download from the World Bank (values for one year only, so the economies differ):\n";
+  c += "# library(WDI)\n# d <- WDI(indicator = c(\n" + codes + "),\n#          start = 2023, end = 2023, extra = TRUE)\n# d <- subset(d, region != \"Aggregates\")\n\n";
+  c += "vars <- c(" + ks.map(q).join(", ") + ")\n";
+  c += "d <- d[complete.cases(d[, vars]), ]   # drop economies with a missing value\n";
+  c += "nrow(d)                               # " + R.n + " economies\n";
+  c += "x <- d[, vars]\n";
+  R.V.filter(v => v.log).forEach(v => { c += "x$" + v.key + " <- log(x$" + v.key + ")" + " ".repeat(Math.max(1, 24 - 2 * v.key.length)) + "# log scale\n"; });
+  c += "z <- scale(x)                         # z-scores\n\n";
+  c += "set.seed(1)\n";
+  c += "km <- kmeans(z, centers = " + K + ", nstart = 25)\n";
+  c += "km$tot.withinss                       # W = " + nf(R.W, 1).replace(/,/g, "") + "\n";
+  c += "table(km$cluster)                     # cluster sizes\n";
+  c += "split(d$country, km$cluster)          # the members of each cluster\n";
+  c += "aggregate(d[, vars], list(cluster = km$cluster), median)   # medians, original units\n";
+  c += "table(km$cluster, d$income)           # clusters against income groups\n";
+  c += "table(km$cluster, d$region)           # clusters against regions\n\n";
+  c += "# Principal components\n";
+  c += "p <- prcomp(z)\n";
+  c += "summary(p)                            # shares of the variation: " + R.pc.share.slice(0, 2).map(x => nf(x, 3)).join(", ") + ", ...\n";
+  c += "plot(p$x[, 1], p$x[, 2], col = km$cluster, pch = 19,\n     xlab = \"Component 1\", ylab = \"Component 2\")\n\n";
+  c += "# The elbow: W for k = 1 to 8\n";
+  c += "wss <- sapply(1:8, function(k) kmeans(z, k, nstart = 25)$tot.withinss)\n";
+  c += "plot(1:8, wss, type = \"b\", xlab = \"Number of clusters, k\", ylab = \"W\")\n";
+  document.getElementById("rcode").textContent = c;
+}
+function copyCode() {
+  const t = document.getElementById("rcode").textContent, b = document.getElementById("copy");
+  const done = () => { b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy the code", 1500); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+  function fallback() { const r = document.createRange(); r.selectNodeContents(document.getElementById("rcode")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try { document.execCommand("copy"); done(); } catch (e) { b.textContent = "Select and copy"; } }
+}
+buildControls();
+let rsz; window.addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { if (R) { drawScatter(); drawElbow(); } }, 200); });
+</script>
+</body>
+</html>

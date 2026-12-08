@@ -20,6 +20,8 @@ ps6/index.html       Problem Set 6: step-by-step solutions and the R questions
 ps7/index.html       Problem Set 7: R-based solutions (World Bank data, also in ps7/wdi_health_2019.csv)
 ps8/index.html       Problem Set 8: R-based solutions (Mroz labour force data, also in ps8/psid1976.csv)
 ps9/index.html       Problem Set 9: R-based solutions (credit customers, also in ps9/credit_data.csv)
+cluster/index.html   Week 10 cluster explorer: k-means and principal components on World Bank data
+                     (also in cluster/wdi_cluster.csv); runs in plain JavaScript, no R needed
 r-guide/index.html   a short guide to R for students, with runnable examples
 ```
 
@@ -46,6 +48,10 @@ Each problem set is one folder with one `index.html`, so its address is `.../ecn
 - Add `hints: false` to an `r` step to make it a runnable example with no hints, and `progress: false` in the `window.SEMINAR` block to hide the progress bar (both used in the R guide).
 
 The second hint unlocks 10 seconds after the first is opened, and the solution 10 seconds after the second is opened. Change this with `hintDelays: [10, 10]` in the `window.SEMINAR` block; `[0, 0]` unlocks everything at once.
+
+## The cluster explorer (cluster/)
+
+A stand-alone page for Week 10. It uses `assets/seminar.css` only (not `seminar.js` or WebR), so it loads at once. Students choose 2 to 6 indicators and k, and the page runs k-means (25 random starts, fixed seed, lowest W kept), principal components, the elbow (k = 1 to 8) and a leave-one-variable-out stability check, all in JavaScript, and writes the matching R code. The data are embedded in the page and also in `cluster/wdi_cluster.csv`: World Bank WDI, 217 economies, 26 indicators, each economy's most recent value in 2019-2023 with its year (`<name>_year` columns), with region and income group. To update the data, replace the CSV and the `WDI_CSV` string at the bottom of `cluster/index.html`. The indicators, their units and the default log scales are in the `VARS` list in the same file.
 
 ## The R quick guide panel
 
